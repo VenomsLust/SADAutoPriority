@@ -1,6 +1,6 @@
 return PlaceObj('ModDef', {
 	'title', "Auto Priorities",
-	'description', "Work priorities that set themselves. Adds an Auto priorities toggle to every survivor's Other restrictions (character panel), off by default.\n\nA survivor with it on gets their priorities set from their skills and interests: higher skill means higher priority, Interested skills go up, Indifferent ones go down. Every few game hours the mod checks again, so priorities follow skills as survivors learn.\n\nColony needs: when someone is badly hurt, healers move Heal up; when food runs low, cooks and harvesters move Cook and Harvest up.\n\nNo job left behind: every job gets at least one survivor at priority 2 or better.\n\nYour changes win: any priority you change by hand is left as you set it. Click the survivor's toggle to hand it back.\n\nMod options: turn it on for every survivor at once, turn colony needs off, and change how often it updates and the coverage priority.\n\nSafe to add to an existing save. Works on its own; no other mods needed.",
+	'description', "Work priorities that set themselves. Adds an Auto priorities toggle to every survivor's Other restrictions (character panel), off by default.\n\nA survivor with it on gets their priorities set from their skills and interests: higher skill means higher priority, Interested skills go up, Indifferent ones go down. Every few game hours the mod checks again, so priorities follow skills as survivors learn.\n\nColony needs: when someone is badly hurt, healers move Heal up; when food runs low, cooks and harvesters move Cook and Harvest up.\n\nRules: when Emelin is in the colony she is the only cook; when Ken is, he is the only scavenger; everyone who can heal has Heal at 1 or 2. Each rule can be turned off in the mod options.\n\nNo job left behind: every job gets at least one survivor at priority 2 or better.\n\nYour changes win: any priority you change by hand is left as you set it. Click the survivor's toggle to hand it back.\n\nMod options: turn it on for every survivor at once, turn colony needs off, and change how often it updates and the coverage priority.\n\nSafe to add to an existing save. Works on its own; no other mods needed.",
 	'last_changes', "v0.1: First version.",
 	'id', "AutoPriorities",
 	'author', "VenomsLust",
@@ -13,6 +13,7 @@ return PlaceObj('ModDef', {
 		"Code/AutoPriorities.lua",
 		"Code/Scoring.lua",
 		"Code/Needs.lua",
+		"Code/Rules.lua",
 		"Code/Apply.lua",
 	},
 	'has_options', true,

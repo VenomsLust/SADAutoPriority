@@ -12,6 +12,7 @@ every few game hours:
 |---|---|
 | Skills and interests | Each activity group gets a score: the survivor's best skill level for it, +3 if Interested, −3 if Indifferent. Score 8+ → priority 1, 6+ → 2, 3+ → 3, 1+ → 4, else the lowest. Groups with no skill (Deliver, Handle) get 3. |
 | Colony needs | Someone badly hurt raises Heal; low food raises Cook and Harvest (one level, for survivors with some skill). |
+| Rules | Exceptions, each with a mod option (all on by default): **Emelin** is the only cook (priority 1; Cook off for everyone else), **Ken** is the only scavenger, and everyone who can heal gets Heal at 1 or 2. A character rule applies only while that character is in the colony and can do the job. |
 | Coverage | Every group gets at least one survivor at priority 2 or better: the best-scoring managed survivor is raised if nobody covers it. |
 | Your changes win | A group you change by hand is locked for that survivor. Click their toggle to hand it back. |
 
@@ -31,6 +32,7 @@ then enable *Auto Priorities* in the game's Mod Manager.
   the public API.
 - `Code/Scoring.lua`: skills and interests → priorities, and coverage.
 - `Code/Needs.lua`: colony needs (a list; add a need by appending to it).
+- `Code/Rules.lua`: exceptions to the scoring (a list; `only` and `cap` rules).
 - `Code/Apply.lua`: sets the priorities, turns manual changes into locks, runs the loop.
 
 Other mods use the public API (`AutoPriorities.API == 1`): `describe()`, `set(key, value)`,

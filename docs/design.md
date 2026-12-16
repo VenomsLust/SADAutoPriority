@@ -12,6 +12,23 @@
 | Group → activities → skill. Handle and Deliver use no skill; Construct, Hunt and Ranch mix skilled and unskilled activities. | `Data/ActivityGroup.lua`, `Data/ActivityType.lua` |
 | The game's own one-off auto-assign at game start (`FixActivityPrioritiesForUnits`): best-skilled survivor per group gets 3, others 0. | `UnitActivity.lua:1163`, called from `Lua/UnitComponents/UnitActivity.lua` |
 
+## Order of a pass
+
+1. Score → priority for each managed survivor and group (locked, forbidden and impossible
+   groups are left out).
+2. Needs raise groups by `need_boost` for survivors with a score of 1 or more.
+3. Rules (`Code/Rules.lua`):
+   - `only` (Emelin → Cook, Ken → Scavenge): the character, matched by `unit.id` (the
+     CharacterDef id; `Lua/Human.lua` sets `self.id = def.id`), gets 1 and every other
+     managed survivor gets 0. Applies only when the character is alive and can do the job.
+     Coverage skips the group.
+   - `cap` (Heal ≤ 2): every managed survivor who can heal gets 2 or better.
+4. Coverage for the remaining groups.
+
+Rules change only managed survivors and never a locked group. With per-survivor toggles,
+an unmanaged survivor can still cook while Emelin is present; use *Manage every survivor*
+to make "only" strict.
+
 ## Manual-change detection
 
 Every change to a group sends `ActivityPriorityChanged`. The mod sets `AP.applying` around

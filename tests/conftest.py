@@ -29,6 +29,7 @@ ActivityTypes = {
   Repair = { id = "Repair" },
   Research = { id = "Research", Skill = "Intellectual" },
   Delivery = { id = "Delivery" },
+  Scavenging = { id = "Scavenging", Skill = "Physical" },
 }
 ActivityGroups = {
   Heal = { Activities = { "Healing" } },
@@ -37,6 +38,7 @@ ActivityGroups = {
   Construct = { Activities = { "Repair", "Construction" } },
   Research = { Activities = { "Research" } },
   Deliver = { Activities = { "Delivery" } },
+  Scavenge = { Activities = { "Scavenging" } },
 }
 
 local H = g_Classes.Human

@@ -256,6 +256,9 @@ AP.option_keys = {
 	ReactToNeeds = "react_to_needs",
 	UpdateHours = "update_hours",
 	CoveragePriority = "coverage_priority",
+	EmelinOnlyCook = "emelin_only_cook",
+	KenOnlyScavenger = "ken_only_scavenger",
+	HealAllCapable = "heal_all_capable",
 }
 
 function AP.read_options()

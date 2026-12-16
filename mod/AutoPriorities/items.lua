@@ -12,6 +12,10 @@ PlaceObj('ModItemCode', {
 	'CodeFileName', "Code/Needs.lua",
 }),
 PlaceObj('ModItemCode', {
+	'name', "Rules",
+	'CodeFileName', "Code/Rules.lua",
+}),
+PlaceObj('ModItemCode', {
 	'name', "Apply",
 	'CodeFileName', "Code/Apply.lua",
 }),
@@ -42,5 +46,23 @@ PlaceObj('ModItemOptionNumber', {
 	'DefaultValue', 2,
 	'MinValue', 1,
 	'MaxValue', 5,
+}),
+PlaceObj('ModItemOptionToggle', {
+	'name', "EmelinOnlyCook",
+	'DisplayName', "Emelin is the only cook",
+	'Help', "When Emelin is in the colony, she cooks at priority 1 and cooking is off for every other managed survivor.",
+	'DefaultValue', true,
+}),
+PlaceObj('ModItemOptionToggle', {
+	'name', "KenOnlyScavenger",
+	'DisplayName', "Ken is the only scavenger",
+	'Help', "When Ken is in the colony, he scavenges at priority 1 and scavenging is off for every other managed survivor.",
+	'DefaultValue', true,
+}),
+PlaceObj('ModItemOptionToggle', {
+	'name', "HealAllCapable",
+	'DisplayName', "Everyone heals at 1 or 2",
+	'Help', "Every managed survivor who can heal gets Heal at priority 2 or better.",
+	'DefaultValue', true,
 }),
 }

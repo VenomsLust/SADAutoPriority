@@ -13,14 +13,14 @@ local U = AP.Util
 
 AP.Config.bulk_groups = AP.Config.bulk_groups or 6
 
-AP.counters = AP.counters or { passes = 0, changes = 0, locks = 0, needs = "" }
+AP.counters = AP.counters or { passes = 0, changes = 0, locks = 0, needs = "", rules = "" }
 AP.pending = AP.pending or {}         -- unit -> { [group_id] = true } this tick
 AP.last_toggle = AP.last_toggle or setmetatable({}, { __mode = "k" })
 AP.next_update = AP.next_update or 0  -- game time of the next pass
 
 function AP.stats()
 	local c = AP.counters
-	return { passes = c.passes, changes = c.changes, locks = c.locks, needs = c.needs }
+	return { passes = c.passes, changes = c.changes, locks = c.locks, needs = c.needs, rules = c.rules }
 end
 
 ---------------------------------------------------------------- applying
@@ -39,7 +39,7 @@ function AP.apply()
 	local groups = U.activity_groups()
 	if #groups == 0 then return 0 end
 	local needs, active = AP.Needs.current()
-	local plan = AP.Scoring.plan(survivors, groups, needs)
+	local plan, rules = AP.Scoring.plan(survivors, groups, needs)
 	local numbered = U.numbered_mode()
 	local lowest = U.lowest_priority()
 	local changes = 0
@@ -62,6 +62,7 @@ function AP.apply()
 	c.passes = c.passes + 1
 	c.changes = c.changes + changes
 	c.needs = table.concat(active, ",")
+	c.rules = table.concat(rules or {}, ",")
 	return changes
 end
 

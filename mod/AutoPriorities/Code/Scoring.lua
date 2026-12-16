@@ -113,21 +113,24 @@ function S.plan(survivors, groups, needs)
 		end
 	end
 
-	S.cover(survivors, managed, groups, plan, scores)
-	return plan
+	local owned, rules = {}, {}
+	if AP.Rules then owned, rules = AP.Rules.apply(survivors, groups, plan) end
+	S.cover(survivors, managed, groups, plan, scores, owned)
+	return plan, rules
 end
 
 -- Coverage: every group needs someone at coverage_priority or better. The
 -- planned priorities count for managed survivors, the current ones for
 -- everyone else (and for locked groups). When nobody covers a group, the
 -- managed survivor with the best score for it is raised to coverage_priority.
--- In on/off mode any checked box covers a group.
-function S.cover(survivors, managed, groups, plan, scores)
+-- In on/off mode any checked box covers a group. Groups in `skip` (owned by a
+-- rule) are left alone.
+function S.cover(survivors, managed, groups, plan, scores, skip)
 	local want = AP.Config.coverage_priority
 	local enough = want
 	if not U.numbered_mode() then enough = U.lowest_priority() - 1 end
 	for _, g in ipairs(groups) do
-		local covered = false
+		local covered = skip and skip[g.id] or false
 		for _, s in ipairs(survivors) do
 			if U.alive(s) then
 				local p = plan[s] and plan[s][g.id]
