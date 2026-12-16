@@ -85,8 +85,16 @@ def test_coverage_goes_to_the_least_loaded(mod):
     assert prio(rt, "Chef")["Research"] == 4
 
 
+def test_every_survivor_starts_checked(mod):
+    rt, AP = mod()
+    assert rt.globals().g_Classes.Human.auto_priorities is True
+    AP.apply()   # no "everyone" option needed
+    for name, want in EXPECTED.items():
+        assert prio(rt, name) == want, name
+
+
 def test_only_survivors_with_the_toggle(mod):
-    rt, AP = mod("Chef.auto_priorities = true")
+    rt, AP = mod("Medic.auto_priorities = false; Builder.auto_priorities = false")
     AP.apply()
     assert set(prio(rt, "Medic").values()) == {3}   # untouched
     assert prio(rt, "Chef")["Harvest"] == 1
@@ -119,12 +127,11 @@ def test_a_reset_of_every_group_is_not_a_manual_change(mod):
 
 def test_clicking_the_toggle_clears_locks(mod):
     rt, AP = mod()
-    rt.execute("Medic.auto_priorities = true")
-    AP.check_toggles()
+    AP.check_toggles()   # checked by default
     rt.execute('Medic:rfnSetActivityGroupPriority("Cook", 1)')
     AP.flush_pending()
     assert AP.is_locked(rt.globals().Medic, "Cook")
-    rt.execute("Medic.auto_priorities = false")
+    rt.execute("Medic.auto_priorities = false")   # unchecked
     AP.check_toggles()
     assert not AP.is_locked(rt.globals().Medic, "Cook")
 

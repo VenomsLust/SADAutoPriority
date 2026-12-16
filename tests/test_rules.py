@@ -61,7 +61,7 @@ def test_a_locked_group_beats_a_rule(mod):
 
 
 def test_only_managed_survivors_are_changed(mod):
-    rt, AP = mod('Chef.id = "Emelin"; Chef.auto_priorities = true; Medic.auto_priorities = true')
+    rt, AP = mod('Chef.id = "Emelin"; Builder.auto_priorities = false')
     AP.apply()
     assert prio(rt, "Medic")["Cook"] == 0
     assert prio(rt, "Builder")["Cook"] == 3   # toggle off: left alone

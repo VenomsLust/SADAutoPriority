@@ -4,8 +4,8 @@
 
 ## What it does
 
-A per-survivor *Auto priorities* toggle in the character panel's Other restrictions, off
-by default (or every survivor at once, through the mod options). For each managed survivor,
+A per-survivor *Auto priorities* toggle in the character panel's Other restrictions,
+checked by default; uncheck it for anyone you want to manage yourself. For each managed survivor,
 every few game hours:
 
 Skill levels rise quickly, so they don't count. Priorities come from each survivor's

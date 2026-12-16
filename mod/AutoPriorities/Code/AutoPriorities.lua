@@ -63,7 +63,8 @@ AP.Limits = {
 	need_boost = { 0, 4 },
 }
 
--- The per-survivor toggle (a field on the unit, shown in Other restrictions).
+-- The per-survivor toggle (a field on the unit, shown in Other restrictions),
+-- checked by default.
 AP.toggle = "auto_priorities"
 -- Per-unit set of locked groups: { [group_id] = true }. Saved with the unit.
 AP.locks_field = "auto_priorities_locks"
@@ -224,10 +225,12 @@ function U.install_restriction(spec)
 		display_name = spec.display_name,
 		rollover_title = spec.rollover_title or spec.display_name,
 		rollover_text = spec.rollover_text,
-		default = false,
+		default = spec.default or false,
 		condition = spec.condition,
 	}
-	if rawget(human, spec.id) == nil then human[spec.id] = false end
+	-- The class field is every survivor's value until their box is clicked
+	-- (as OnMsg.ClassesGenerate in CommonLua/Libs/Camp/Unit.lua does).
+	if rawget(human, spec.id) == nil then human[spec.id] = spec.default or false end
 	return true
 end
 
