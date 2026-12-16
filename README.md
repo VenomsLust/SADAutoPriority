@@ -159,6 +159,9 @@ Other mods use the public API (`AutoPriorities.API == 2`):
 They find the table through `ModsLoaded` (the entry with `id == "AutoPriorities"`, then
 `env.AutoPriorities`).
 
+The Workshop preview is `mod/AutoPriorities/Images/Preview.jpg` (1024×1024, under Steam's
+1 MB limit). Its full-size source is `art/preview-source.png`, which is not shipped.
+
 [docs/design.md](docs/design.md) covers the details and the game code the mod relies on.
 
 ## Tests
