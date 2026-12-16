@@ -32,13 +32,13 @@ ActivityTypes = {
   Scavenging = { id = "Scavenging", Skill = "Physical" },
 }
 ActivityGroups = {
-  Heal = { Activities = { "Healing" } },
-  Cook = { Activities = { "Cooking" } },
-  Harvest = { Activities = { "Harvesting" } },
-  Construct = { Activities = { "Repair", "Construction" } },
-  Research = { Activities = { "Research" } },
-  Deliver = { Activities = { "Delivery" } },
-  Scavenge = { Activities = { "Scavenging" } },
+  Heal = { SortKey = 10, Activities = { "Healing" } },
+  Construct = { SortKey = 30, Activities = { "Repair", "Construction" } },
+  Harvest = { SortKey = 50, Activities = { "Harvesting" } },
+  Scavenge = { SortKey = 90, Activities = { "Scavenging" } },
+  Cook = { SortKey = 110, Activities = { "Cooking" } },
+  Research = { SortKey = 160, Activities = { "Research" } },
+  Deliver = { SortKey = 170, Activities = { "Delivery" } },
 }
 
 local H = g_Classes.Human
@@ -63,9 +63,11 @@ local function survivor(h, name, skills, incl)
   for g in pairs(ActivityGroups) do prio[g] = 3 end
   return make("Human", h, { Name = name, skills = skills, incl = incl or {}, prio = prio })
 end
-Medic = survivor(10, "Medic", { Healing = 9, Cooking = 2, Intellectual = 4 }, { Cooking = "Indifferent" })
-Chef = survivor(11, "Chef", { Cooking = 5, Farming = 3, Construction = 1 }, { Cooking = "Interested" })
-Builder = survivor(12, "Builder", { Construction = 7, Healing = 0 }, { Healing = "Forbidden" })
+-- Preferences decide; skill levels are there to show they don't.
+Medic = survivor(10, "Medic", { Healing = 9, Cooking = 2 }, { Healing = "Interested", Cooking = "Indifferent" })
+Chef = survivor(11, "Chef", { Cooking = 5, Farming = 3 }, { Cooking = "Interested", Farming = "Interested" })
+Builder = survivor(12, "Builder", { Construction = 7, Intellectual = 9 },
+  { Construction = "Interested", Healing = "Forbidden", Intellectual = "Indifferent" })
 FoodAmount = 1000000
 UIPlayer = { labels = { Survivors = { Medic, Chef, Builder } },
   GetDisplayedResAmount = function(self, id) if id == "Food" then return FoodAmount end end }

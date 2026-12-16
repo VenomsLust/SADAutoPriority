@@ -1,6 +1,7 @@
 -- Auto Priorities: colony needs. Each need checks the colony and, when it
 -- applies, raises the priority of some activity groups by Config.need_boost
--- for survivors who can do them (see Scoring.plan).
+-- for survivors who don't mind them (see Scoring.plan). Heal needs no need:
+-- it is always at the top.
 --
 -- To add a need: append { id =, groups = { ... }, check = function() ... end }
 -- to AP.Needs.list. check() returns true when the need applies.
@@ -10,19 +11,6 @@ local U = AP.Util
 
 local N = {}
 AP.Needs = N
-
--- Someone is hurt or knocked out.
-local function someone_injured()
-	local pct = AP.Config.injured_health_pct
-	for _, s in ipairs(U.survivors()) do
-		if U.alive(s) then
-			if U.call(s, "IsUnconscious") then return true end
-			local hp = U.call(s, "GetUnitHealthPercent")
-			if type(hp) == "number" and hp < pct then return true end
-		end
-	end
-	return false
-end
 
 -- Stored food (all food resources, x1000) per survivor is low.
 local function food_low()
@@ -35,7 +23,6 @@ local function food_low()
 end
 
 N.list = {
-	{ id = "Injured", groups = { "Heal" }, check = someone_injured },
 	{ id = "LowFood", groups = { "Cook", "Harvest" }, check = food_low },
 }
 

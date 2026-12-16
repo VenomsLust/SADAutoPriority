@@ -8,15 +8,32 @@ A per-survivor *Auto priorities* toggle in the character panel's Other restricti
 by default (or every survivor at once, through the mod options). For each managed survivor,
 every few game hours:
 
-| Step | What happens |
-|---|---|
-| Skills and interests | Each activity group gets a score: the survivor's best skill level for it, +3 if Interested, −3 if Indifferent. Score 8+ → priority 1, 6+ → 2, 3+ → 3, 1+ → 4, else the lowest. Groups with no skill (Deliver, Handle) get 3. |
-| Colony needs | Someone badly hurt raises Heal; low food raises Cook and Harvest (one level, for survivors with some skill). |
-| Rules | Exceptions, each with a mod option (all on by default): **Emelin** is the only cook (priority 1; Cook off for everyone else), **Ken** is the only scavenger, and everyone who can heal gets Heal at 1 or 2. A character rule applies only while that character is in the colony and can do the job. |
-| Coverage | Every group gets at least one survivor at priority 2 or better: the best-scoring managed survivor is raised if nobody covers it. |
-| Your changes win | A group you change by hand is locked for that survivor. Click their toggle to hand it back. |
+Skill levels rise quickly, so they don't count. Priorities come from each survivor's
+**preferences** (their skill inclinations), which jobs are **critical**, and **coverage**.
+Equal priorities are worked left to right in the priorities panel, so Heal at 1 is done
+before a primary job at 1, and Deliver is always last of its rank.
 
-In the panel's on/off (checkbox) mode, anything above the lowest priority is on.
+| Priority | Jobs |
+|---|---|
+| 1 | Heal (2 if they're Indifferent to Healing), and the survivor's **primary job** |
+| 2 | Other jobs they're Interested in |
+| 3 | Critical jobs (Heal, Handle, Construct, Cook, Deliver), and coverage |
+| 4 | Other jobs |
+| 5 | Critical jobs they're Indifferent to: still on, done last |
+| off | Non-critical jobs they're Indifferent to (they'd lose happiness doing them) |
+
+- **Primary job:** one per survivor, from their Interested jobs (else a Normal one),
+  spread so two survivors don't share one if they can avoid it. Survivors with the fewest
+  Interested jobs choose first.
+- **Coverage:** a job nobody has at 3 or better goes to the survivor with the fewest jobs at
+  that rank who doesn't mind it.
+- **Colony needs:** low food raises Cook and Harvest one level (not for those Indifferent).
+- **Rules** (each a mod option, on by default): when **Emelin** is in the colony, Cook is
+  her primary job and off for everyone else; the same for **Ken** and Scavenge.
+- **Your changes win:** a job you change by hand is locked for that survivor. Click their
+  toggle to hand it back.
+
+In the panel's on/off (checkbox) mode, every job that isn't off is on.
 
 Details and the game code it relies on: [docs/design.md](docs/design.md).
 
@@ -30,9 +47,9 @@ then enable *Auto Priorities* in the game's Mod Manager.
 - `mod/AutoPriorities/Code/AutoPriorities.lua`: the core, loaded first. It owns the
   `AutoPriorities` table, settings, sandbox-safe helpers (`AutoPriorities.Util`), locks and
   the public API.
-- `Code/Scoring.lua`: skills and interests → priorities, and coverage.
+- `Code/Scoring.lua`: preferences → priorities, primary jobs and coverage.
 - `Code/Needs.lua`: colony needs (a list; add a need by appending to it).
-- `Code/Rules.lua`: exceptions to the scoring (a list; `only` and `cap` rules).
+- `Code/Rules.lua`: exceptions (a list of "only this character does this job" rules).
 - `Code/Apply.lua`: sets the priorities, turns manual changes into locks, runs the loop.
 
 Other mods use the public API (`AutoPriorities.API == 1`): `describe()`, `set(key, value)`,

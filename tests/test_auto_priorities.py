@@ -1,58 +1,105 @@
-"""Auto Priorities: scoring, coverage, needs, locks and the loop."""
+"""Auto Priorities: preferences, critical jobs, primaries, coverage, needs, locks
+and the loop.
+
+With everyone managed and nothing else going on, the colony in conftest.py
+plans to (columns left to right):
+
+            Heal Construct Harvest Scavenge Cook Research Deliver
+  Medic       1      3        4       1*      5      3c       3
+  Chef        1      3        1*      4       2      4        3
+  Builder     -      1*       4       4       3      0        3
+
+  * primary job   c coverage   - forbidden (left to the game)
+"""
 
 from conftest import prio
 
+EXPECTED = {
+    "Medic": {"Heal": 1, "Construct": 3, "Harvest": 4, "Scavenge": 1, "Cook": 5, "Research": 3, "Deliver": 3},
+    "Chef": {"Heal": 1, "Construct": 3, "Harvest": 1, "Scavenge": 4, "Cook": 2, "Research": 4, "Deliver": 3},
+    "Builder": {"Heal": 3, "Construct": 1, "Harvest": 4, "Scavenge": 4, "Cook": 3, "Research": 0, "Deliver": 3},
+}
 
-def everyone(rt, AP):
+
+def run(mod, scene=""):
+    rt, AP = mod(scene)
     AP.set("everyone", True)
-
-
-def test_priorities_follow_skills_and_interests(mod):
-    rt, AP = mod()
-    everyone(rt, AP)
     AP.apply()
-    medic, chef, builder = prio(rt, "Medic"), prio(rt, "Chef"), prio(rt, "Builder")
-    assert medic["Heal"] == 1          # Healing 9
-    assert medic["Cook"] == 5          # Cooking 2, Indifferent (-3)
-    assert chef["Cook"] == 1           # Cooking 5, Interested (+3)
-    assert chef["Construct"] == 4      # Construction 1
-    assert builder["Construct"] == 2   # Construction 7
-    assert builder["Cook"] == 5        # no skill
+    return rt, AP
 
 
-def test_every_group_is_covered(mod):
+def test_the_whole_plan(mod):
+    rt, AP = run(mod)
+    for name, want in EXPECTED.items():
+        assert prio(rt, name) == want, name
+
+
+def test_skill_levels_do_not_matter(mod):
+    rt, AP = run(mod, "Medic.skills.Cooking = 10; Chef.skills.Cooking = 0; Builder.skills.Intellectual = 0")
+    for name, want in EXPECTED.items():
+        assert prio(rt, name) == want, name
+
+
+def test_heal_is_1_or_2_when_indifferent(mod):
+    rt, AP = run(mod, 'Chef.incl.Healing = "Indifferent"')
+    assert prio(rt, "Medic")["Heal"] == 1
+    assert prio(rt, "Chef")["Heal"] == 2
+    assert prio(rt, "Builder")["Heal"] == 3   # forbidden: never touched
+    assert not any(c.startswith("Builder:Heal") for c in rt.globals().SetCalls.values())
+
+
+def test_critical_jobs_are_never_turned_off(mod):
+    rt, AP = run(mod)
+    assert prio(rt, "Medic")["Cook"] == 5      # Indifferent, but Cook is critical: last, not off
+    assert prio(rt, "Builder")["Research"] == 0  # Indifferent, not critical: off
+
+
+def test_disliked_jobs_can_stay_on(mod):
     rt, AP = mod()
-    everyone(rt, AP)
+    AP.set("everyone", True)
+    AP.set("indifferent_off", False)
     AP.apply()
-    survivors = [prio(rt, n) for n in ("Medic", "Chef", "Builder")]
-    for group in ("Heal", "Cook", "Harvest", "Construct", "Research", "Deliver"):
-        assert any(0 < s[group] <= 2 for s in survivors), group
-    assert prio(rt, "Chef")["Harvest"] == 2      # best farmer (3 -> raised to 2)
-    assert prio(rt, "Medic")["Research"] == 2    # best researcher (3 -> raised to 2)
+    assert prio(rt, "Builder")["Research"] == 5
+
+
+def test_each_survivor_has_one_primary_job(mod):
+    rt, AP = run(mod)
+    assert AP.stats().primaries == "10:Scavenge,11:Harvest,12:Construct"
+    for name, want in EXPECTED.items():
+        ones = [g for g, p in prio(rt, name).items() if p == 1 and g != "Heal"]
+        assert len(ones) == 1, name
+
+
+def test_primaries_spread_across_jobs(mod):
+    # Medic and Chef both like cooking; Medic has fewer likes, so picks first.
+    rt, AP = run(mod, 'Medic.incl = { Cooking = "Interested" }')
+    assert prio(rt, "Medic")["Cook"] == 1
+    assert prio(rt, "Chef")["Harvest"] == 1
+    assert prio(rt, "Chef")["Cook"] == 2
+
+
+def test_coverage_goes_to_the_least_loaded(mod):
+    rt, AP = run(mod)
+    # Nobody likes Research: Medic (4 jobs at 3 or better) gets it, not Chef (5).
+    assert prio(rt, "Medic")["Research"] == 3
+    assert prio(rt, "Chef")["Research"] == 4
 
 
 def test_only_survivors_with_the_toggle(mod):
-    rt, AP = mod()
-    rt.execute("Chef.auto_priorities = true")
+    rt, AP = mod("Chef.auto_priorities = true")
     AP.apply()
     assert set(prio(rt, "Medic").values()) == {3}   # untouched
-    assert prio(rt, "Chef")["Cook"] == 1
+    assert prio(rt, "Chef")["Harvest"] == 1
 
 
-def test_forbidden_and_impossible_groups_are_left_alone(mod):
-    rt, AP = mod("Builder.cant = { Research = true }")
-    everyone(rt, AP)
-    AP.apply()
-    calls = list(rt.globals().SetCalls.values())
-    assert not any(c.startswith("Builder:Heal") for c in calls)      # Healing forbidden
-    assert not any(c.startswith("Builder:Research") for c in calls)  # can't research
-    assert prio(rt, "Builder")["Heal"] == 3
+def test_impossible_groups_are_left_alone(mod):
+    rt, AP = run(mod, "Builder.cant = { Research = true }")
+    assert not any(c.startswith("Builder:Research") for c in rt.globals().SetCalls.values())
+    assert prio(rt, "Builder")["Research"] == 3
 
 
 def test_a_manual_change_locks_that_group(mod):
-    rt, AP = mod()
-    everyone(rt, AP)
-    AP.apply()
+    rt, AP = run(mod)
     rt.execute('Medic:rfnSetActivityGroupPriority("Cook", 1)')  # the player, in the panel
     AP.flush_pending()
     assert AP.is_locked(rt.globals().Medic, "Cook")
@@ -63,7 +110,7 @@ def test_a_manual_change_locks_that_group(mod):
 
 def test_a_reset_of_every_group_is_not_a_manual_change(mod):
     rt, AP = mod()
-    everyone(rt, AP)
+    AP.set("everyone", True)
     rt.execute('for g in pairs(ActivityGroups) do Medic:rfnSetActivityGroupPriority(g, 3) end')
     AP.flush_pending()
     assert AP.stats().locks == 0
@@ -83,35 +130,24 @@ def test_clicking_the_toggle_clears_locks(mod):
 
 
 def test_on_off_mode_uses_checkboxes(mod):
-    rt, AP = mod("PriorityUIModeToggled = false")
-    everyone(rt, AP)
-    AP.apply()
-    for name in ("Medic", "Chef", "Builder"):
+    rt, AP = run(mod, "PriorityUIModeToggled = false")
+    for name in EXPECTED:
         assert set(prio(rt, name).values()) <= {0, 3}, name
-    assert prio(rt, "Medic")["Cook"] == 0   # lowest -> off
-    assert prio(rt, "Medic")["Heal"] == 3   # on
+    assert prio(rt, "Builder")["Research"] == 0   # disliked: off
+    assert prio(rt, "Medic")["Cook"] == 3         # critical: on
 
 
 def test_low_food_raises_cook_and_harvest(mod):
-    rt, AP = mod("FoodAmount = 0")
-    everyone(rt, AP)
-    AP.apply()
+    rt, AP = run(mod, "FoodAmount = 0")
     assert AP.stats().needs == "LowFood"
-    assert prio(rt, "Chef")["Harvest"] == 2   # 3, raised one level
-    assert prio(rt, "Medic")["Cook"] == 5     # score below 1: not pulled in
-
-
-def test_an_injury_raises_heal(mod):
-    rt, AP = mod("Builder.hp = 30; Medic.skills.Healing = 6")
-    everyone(rt, AP)
-    AP.apply()
-    assert AP.stats().needs == "Injured"
-    assert prio(rt, "Medic")["Heal"] == 1     # 2, raised one level
+    assert prio(rt, "Chef")["Cook"] == 1      # 2, raised one level
+    assert prio(rt, "Builder")["Cook"] == 2   # 3, raised one level
+    assert prio(rt, "Medic")["Cook"] == 5     # Indifferent: not pulled in
 
 
 def test_needs_can_be_turned_off(mod):
     rt, AP = mod("FoodAmount = 0")
-    everyone(rt, AP)
+    AP.set("everyone", True)
     AP.set("react_to_needs", False)
     AP.apply()
     assert AP.stats().needs == ""
@@ -127,10 +163,11 @@ def test_the_toggle_is_added_to_restrictions(mod):
 
 
 def test_mod_options_are_read_and_clamped(mod):
-    rt, AP = mod("CurrentModOptions = { Everyone = true, UpdateHours = 30, CoveragePriority = 1 }")
+    rt, AP = mod("CurrentModOptions = { Everyone = true, UpdateHours = 30, CoveragePriority = 1, IndifferentOff = false }")
     assert AP.Config.everyone is True
     assert AP.Config.update_hours == 24
     assert AP.Config.coverage_priority == 1
+    assert AP.Config.indifferent_off is False
 
 
 def test_set_rejects_unknown_and_mistyped_settings(mod):
@@ -142,7 +179,7 @@ def test_set_rejects_unknown_and_mistyped_settings(mod):
 
 def test_step_runs_a_pass_then_waits(mod):
     rt, AP = mod()
-    everyone(rt, AP)
+    AP.set("everyone", True)
     AP.next_update = 0
     AP.step(100000)
     assert AP.stats().passes == 1

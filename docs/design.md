@@ -14,16 +14,30 @@
 
 ## Order of a pass
 
-1. Score → priority for each managed survivor and group (locked, forbidden and impossible
-   groups are left out).
-2. Needs raise groups by `need_boost` for survivors with a score of 1 or more.
-3. Rules (`Code/Rules.lua`):
-   - `only` (Emelin → Cook, Ken → Scavenge): the character, matched by `unit.id` (the
-     CharacterDef id; `Lua/Human.lua` sets `self.id = def.id`), gets 1 and every other
-     managed survivor gets 0. Applies only when the character is alive and can do the job.
-     Coverage skips the group.
-   - `cap` (Heal ≤ 2): every managed survivor who can heal gets 2 or better.
-4. Coverage for the remaining groups.
+Skill levels are not used: they rise quickly. Columns are in `SortKey` order (Heal 10,
+Handle 20, ...), and the game breaks equal priorities by activity order
+(`priority * 1000000 + index` in `UnitActivity:UpdateActivityPriority`), so equal ranks
+are worked left to right.
+
+1. **Preference** per managed survivor and group (`Scoring.preference`): Interested if any
+   of the group's skills is, else Indifferent if any is, else Normal; Forbidden when all
+   are. No skill (Deliver, Handle) → Normal. Locked, impossible (`IsActivityAllowed`) and
+   forbidden groups are left out.
+2. **Base rank** (`Scoring.base`): Heal 1 (Indifferent 2); Interested 2; critical 3;
+   other 4; critical + Indifferent 5 (clamped to the lowest); other + Indifferent 0.
+   Critical groups: `Config.critical_groups` = Heal, Handle, Construct, Cook, Deliver.
+3. **Needs** raise groups by `need_boost`, except for Indifferent survivors.
+4. **Rules** (`Code/Rules.lua`): Emelin → Cook, Ken → Scavenge. The character, matched by
+   `unit.id` (the CharacterDef id; `Lua/Human.lua` sets `self.id = def.id`), gets it as
+   their primary job and every other managed survivor gets 0. Applies only when the
+   character is alive and can do the job. Later steps skip the group.
+5. **Primary jobs** (`Scoring.choose_primaries`): one per survivor at 1, from their
+   Interested groups, else Normal ones; never Heal or a rule's group. Survivors with the
+   fewest Interested groups choose first (those with none choose last); each takes the
+   group with the fewest primaries so far, leftmost on ties. A survivor outside the mod
+   with a group at 1 counts as that group's primary.
+6. **Coverage**: a group with nobody at `coverage_priority` (3) or better goes to the managed
+   survivor with the fewest groups at that rank who isn't Indifferent to it.
 
 Rules change only managed survivors and never a locked group. With per-survivor toggles,
 an unmanaged survivor can still cook while Emelin is present; use *Manage every survivor*
@@ -54,8 +68,9 @@ Locks live on the unit (`unit.auto_priorities_locks`), so they should be saved w
 
 ## Ideas for later
 
-- More needs: fire (a Firefight group, if the game has one), a broken building (Repair),
-  idle research bench (Research).
+- More needs: a broken building (Construct, for its Repair), idle research bench (Research).
+- A non-critical job everyone is Indifferent to ends up off for everyone (nobody does it).
+  Maybe keep one survivor on it at the lowest priority.
 - A per-survivor "pinned" job that is always priority 1.
 - Show locks in the priorities panel (e.g. a marker on locked cells).
 - A Workshop preview image at `Images/Preview.jpg`.

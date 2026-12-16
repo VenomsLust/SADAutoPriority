@@ -28,7 +28,7 @@ PlaceObj('ModItemOptionToggle', {
 PlaceObj('ModItemOptionToggle', {
 	'name', "ReactToNeeds",
 	'DisplayName', "React to colony needs",
-	'Help', "Raise Heal when someone is badly hurt, and Cook and Harvest when food runs low.",
+	'Help', "Raise Cook and Harvest when food runs low.",
 	'DefaultValue', true,
 }),
 PlaceObj('ModItemOptionNumber', {
@@ -43,7 +43,7 @@ PlaceObj('ModItemOptionNumber', {
 	'name', "CoveragePriority",
 	'DisplayName', "Every job covered at",
 	'Help', "Every job gets at least one survivor at this priority or better (1 is highest).",
-	'DefaultValue', 2,
+	'DefaultValue', 3,
 	'MinValue', 1,
 	'MaxValue', 5,
 }),
@@ -60,9 +60,9 @@ PlaceObj('ModItemOptionToggle', {
 	'DefaultValue', true,
 }),
 PlaceObj('ModItemOptionToggle', {
-	'name', "HealAllCapable",
-	'DisplayName', "Everyone heals at 1 or 2",
-	'Help', "Every managed survivor who can heal gets Heal at priority 2 or better.",
+	'name', "IndifferentOff",
+	'DisplayName', "Turn off disliked jobs",
+	'Help', "Jobs a survivor is Indifferent to (they lose happiness doing them) are turned off, unless the job is critical (Heal, Handle, Construct, Cook, Deliver); critical ones go last instead.",
 	'DefaultValue', true,
 }),
 }

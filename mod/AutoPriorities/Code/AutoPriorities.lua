@@ -20,7 +20,7 @@
 local AP = rawget(_G, "AutoPriorities")
 if not AP then AP = {}; rawset(_G, "AutoPriorities", AP) end
 
-AP.Version = "0.1.0"
+AP.Version = "0.2.0"
 AP.API = 1
 
 -- Settings. Mod options (items.lua) override the ones they name; see
@@ -31,12 +31,20 @@ AP.Config = AP.Config or {
 	update_hours = 2,            -- game hours between priority passes
 	everyone = false,            -- manage every survivor, not just those with the toggle
 	react_to_needs = true,       -- raise priorities for urgent colony needs
-	coverage_priority = 2,       -- every group gets someone at this priority or better
-	unskilled_priority = 3,      -- groups without a skill (Deliver, Handle)
-	interested_bonus = 3,        -- score added for an Interested skill
-	indifferent_penalty = 3,     -- score taken away for an Indifferent skill
+	-- Ranks (Scoring.lua). Skill levels rise fast, so only preferences
+	-- (skill inclinations), critical jobs and coverage decide. Equal ranks are
+	-- worked left to right in the priorities panel (Heal first, Deliver last).
+	critical_groups = "Heal,Handle,Construct,Cook,Deliver", -- never turned off
+	primary_priority = 1,        -- each survivor's primary job
+	heal_priority = 1,           -- Heal (critical, leftmost: done before the primary)
+	heal_indifferent_priority = 2, -- Heal for a survivor Indifferent to Healing
+	interested_priority = 2,     -- other Interested jobs
+	critical_priority = 3,       -- critical jobs
+	normal_priority = 4,         -- other jobs
+	critical_indifferent_priority = 5, -- critical jobs they're Indifferent to (clamped to the lowest)
+	indifferent_off = true,      -- non-critical Indifferent jobs are turned off (0)
+	coverage_priority = 3,       -- every group gets someone at this priority or better
 	-- Needs (Needs.lua)
-	injured_health_pct = 60,     -- a survivor below this needs a healer
 	low_food_per_survivor = 15000, -- Food (x1000) per survivor that counts as low
 	need_boost = 1,              -- priority levels a need raises a group by
 }
@@ -44,10 +52,13 @@ AP.Config = AP.Config or {
 AP.Limits = {
 	update_hours = { 1, 24 },
 	coverage_priority = { 1, 5 },
-	unskilled_priority = { 1, 5 },
-	interested_bonus = { 0, 10 },
-	indifferent_penalty = { 0, 10 },
-	injured_health_pct = { 1, 100 },
+	primary_priority = { 1, 5 },
+	heal_priority = { 1, 5 },
+	heal_indifferent_priority = { 1, 5 },
+	interested_priority = { 1, 5 },
+	critical_priority = { 1, 5 },
+	normal_priority = { 1, 5 },
+	critical_indifferent_priority = { 1, 5 },
 	low_food_per_survivor = { 0, 1000000 },
 	need_boost = { 0, 4 },
 }
@@ -159,7 +170,7 @@ function U.numbered_mode()
 	return U.global("PriorityUIModeToggled") and true or false
 end
 
--- Activity groups that exist in this scenario, sorted by id:
+-- Activity groups that exist in this scenario, in column order (SortKey):
 -- { { id =, activities = { activity_def, ... } }, ... }
 function U.activity_groups()
 	local groups, types = U.global("ActivityGroups"), U.global("ActivityTypes")
@@ -178,10 +189,15 @@ function U.activity_groups()
 				local a = types[aid]
 				if type(a) == "table" and allowed(a) then acts[#acts + 1] = a end
 			end
-			if #acts > 0 then out[#out + 1] = { id = id, activities = acts } end
+			if #acts > 0 then
+				out[#out + 1] = { id = id, activities = acts, sort = tonumber(g.SortKey) or 1e9 }
+			end
 		end
 	end
-	table.sort(out, function(a, b) return a.id < b.id end)
+	table.sort(out, function(a, b)
+		if a.sort ~= b.sort then return a.sort < b.sort end
+		return a.id < b.id
+	end)
 	return out
 end
 
@@ -258,7 +274,7 @@ AP.option_keys = {
 	CoveragePriority = "coverage_priority",
 	EmelinOnlyCook = "emelin_only_cook",
 	KenOnlyScavenger = "ken_only_scavenger",
-	HealAllCapable = "heal_all_capable",
+	IndifferentOff = "indifferent_off",
 }
 
 function AP.read_options()

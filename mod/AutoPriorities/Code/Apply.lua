@@ -20,7 +20,14 @@ AP.next_update = AP.next_update or 0  -- game time of the next pass
 
 function AP.stats()
 	local c = AP.counters
-	return { passes = c.passes, changes = c.changes, locks = c.locks, needs = c.needs, rules = c.rules }
+	local primaries = {}
+	for s, gid in pairs(AP.primaries or {}) do
+		local name = U.field(s, "id") or U.field(s, "handle") or "?"
+		primaries[#primaries + 1] = tostring(name) .. ":" .. tostring(gid)
+	end
+	table.sort(primaries)
+	return { passes = c.passes, changes = c.changes, locks = c.locks, needs = c.needs,
+		rules = c.rules, primaries = table.concat(primaries, ",") }
 end
 
 ---------------------------------------------------------------- applying
@@ -121,8 +128,8 @@ function AP.install()
 		id = AP.toggle,
 		display_name = U.text(889100100001, "Auto priorities"),
 		rollover_text = U.text(889100100002,
-			"Sets this survivor's work priorities from their skills and interests, and raises "
-			.. "them for urgent colony needs. Priorities you change by hand stay as you set them; "
+			"Sets this survivor's work priorities from what they like: one primary job at 1, "
+			.. "Heal at 1, liked jobs at 2, and disliked jobs off (or last, if critical). Priorities you change by hand stay as you set them; "
 			.. "click this box to let Auto Priorities manage them again."),
 	})
 end
