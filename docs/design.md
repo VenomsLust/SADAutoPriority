@@ -41,14 +41,17 @@ are worked left to right.
    when the survivor can do them, isn't Indifferent to them, and no rule owns them.
 5. **Primary jobs** (`Scoring.choose_primaries`): one per survivor at 1; never Heal or a
    rule's group. Survivors with the fewest Interested groups choose first (those with none
-   choose last). From Interested groups: the one with the fewest primaries so far, leftmost
-   on ties. With no Interested group: a Normal group that uses a skill (not Handle or
+   choose last). From Interested groups nobody holds as primary yet: the leftmost. With
+   none (no likes, or all taken): a Normal group that uses a skill (not Handle or
    Deliver), preferring the one the fewest other survivors have at 1–2, then the fewest
-   primaries, then leftmost; with none, no primary. A survivor outside the mod with a group
+   primaries, then leftmost. With none of those either: a liked group after all (fewest
+   primaries, leftmost), else no primary. A survivor outside the mod with a group
    at 1 counts as that group's primary.
    A primary from Interested groups brings its family to 1 too (`Scoring.family`,
    `primary_family`): the survivor's other Interested groups sharing a skill with it, or
-   linked to it by one of their specialist traits. Family members count as taken.
+   linked to it by one of their specialist traits, except groups already another survivor's
+   primary or family (they stay at their rank, 2 for Interested). Family members count as
+   taken.
 6. **Required jobs** (`Scoring.require`, before secondaries, so a required job given at 2 is that survivor's secondary): each of `required_groups`
    (Cook, Farm, Ranch, Construct) needs someone at `required_priority` (2) or better,
    counting unmanaged and locked survivors. If nobody has it, the managed survivor who
@@ -57,7 +60,7 @@ are worked left to right.
 7. **Secondary jobs** (`Scoring.choose_secondaries`): a managed survivor with nothing at
    `secondary_priority` (2) in a skilled group (Heal and chores like Handle don't count) gets one Normal group that uses a skill (not Heal, a chore,
    their primary or a rule's group). Two rounds: first, those who can take a group sharing a
-   skill with their primary; then the rest take the group the fewest other survivors have
+   skill with their primary that no other survivor has at 1; then the rest take the group the fewest other survivors have
    at 1–2. Ties go leftmost; each pick counts for the next.
 8. **Coverage**: a group with nobody at `coverage_priority` (3) or better goes to the managed
    survivor with the fewest groups at that rank who isn't Indifferent to it.

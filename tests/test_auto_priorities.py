@@ -402,10 +402,21 @@ def test_a_primary_brings_its_skill_family(mod):
 
 def test_a_primary_brings_its_trait_family(mod):
     # Avid Carpenter links Craft (Crafting) and Construct (Construction).
+    # Builder doesn't like building here, so Construct is free.
+    rt, AP = run(mod, MORE_GROUPS + 'Medic.traits = { AvidCarpenter = true }; Builder.incl.Construction = nil')
+    medic = prio(rt, "Medic")
+    assert medic["Construct"] == 1    # primary (leftmost)
+    assert medic["Craft"] == 1        # same trait: family
+
+
+def test_a_family_skips_someone_elses_primary(mod):
+    # Construct is Builder's primary: Medic's Avid Carpenter family doesn't
+    # double up on it; she keeps it at 2 (Interested).
     rt, AP = run(mod, MORE_GROUPS + 'Medic.traits = { AvidCarpenter = true }')
     medic = prio(rt, "Medic")
-    assert medic["Craft"] == 1        # primary (Construct is Builder's)
-    assert medic["Construct"] == 1    # same trait: family
+    assert prio(rt, "Builder")["Construct"] == 1
+    assert medic["Craft"] == 1
+    assert medic["Construct"] == 2
 
 
 def test_families_can_be_turned_off(mod):
@@ -577,3 +588,78 @@ def test_a_required_job_counts_as_the_secondary(mod):
     assert len(cooks) == 1
     twos = [g for g, p in prio(rt, cooks[0]).items() if p == 2 and g not in ("Heal", "Handle", "Deliver")]
     assert twos == ["Cook"]
+
+
+
+LAARA_RITA = MORE_GROUPS + r"""
+ActivityTypes.Ranching = { id = "Ranching", Skill = "Farming" }
+ActivityGroups.Ranch = { SortKey = 70, Activities = { "Ranching" } }
+for _, s in ipairs({ Medic, Chef, Builder }) do s.prio.Ranch = 3 end
+-- Medic is Laara: no likes, Avid Farmer (Harvest + Plant). Chef is Rita: likes
+-- only Farming. Medic has fewer likes, so picks first.
+Medic.incl.Healing = nil
+Medic.traits = { AvidFarmer = true }
+Chef.incl.Cooking = nil
+"""
+
+
+def test_a_second_farmer_does_not_double_up(mod):
+    rt, AP = run(mod, LAARA_RITA)
+    laara, rita = prio(rt, "Medic"), prio(rt, "Chef")
+    assert laara["Harvest"] == laara["Farm"] == 1
+    assert rita["Ranch"] == 1                       # the farming job left over
+    assert rita["Harvest"] == rita["Farm"] == 2     # liked, but Laara's: backup
+
+
+def test_a_same_skill_secondary_skips_someone_elses_primary(mod):
+    rt, AP = run(mod, LAARA_RITA)
+    laara = prio(rt, "Medic")
+    assert laara["Ranch"] != 2                      # Ranch is Rita's primary
+    assert sum(1 for g, p in laara.items() if p == 2 and g not in ("Heal", "Handle")) == 1
+
+
+THREE_SCIENTISTS = r"""
+ActivityTypes.Observing = { id = "Observing", Skill = "Intellectual" }
+ActivityGroups.Observe = { SortKey = 150, Activities = { "Observing" } }
+for _, s in ipairs({ Medic, Chef, Builder }) do
+  s.prio.Observe = 3
+  s.incl = { Intellectual = "Interested" }
+end
+"""
+
+
+def test_liked_jobs_all_taken_means_a_fallback_primary(mod):
+    rt, AP = run(mod, THREE_SCIENTISTS)
+    rows = {n: prio(rt, n) for n in EXPECTED}
+    scientists = [n for n, r in rows.items() if r["Research"] == 1]
+    assert scientists == ["Medic"]                  # first in the list keeps science
+    for n in ("Chef", "Builder"):
+        assert rows[n]["Observe"] == rows[n]["Research"] == 2   # liked: backup
+    primaries = dict(p.split(":") for p in AP.stats().primaries.split(","))
+    assert len(set(primaries.values())) == 3        # three different primaries
+    for gid in primaries.values():
+        assert gid not in ("Handle", "Deliver", "Heal")
+
+
+def test_doubles_up_only_without_any_fallback(mod):
+    # Chef can do nothing but science: with no Normal job to fall back on, they
+    # still get a primary among their liked jobs.
+    rt, AP = run(mod, THREE_SCIENTISTS + r"""
+Chef.cant = {}
+for _, g in ipairs({ "Repair", "Construction", "Harvesting", "Scavenging", "Cooking" }) do Chef.cant[g] = true end
+""")
+    assert prio(rt, "Chef")["Research"] == 1 or prio(rt, "Chef")["Observe"] == 1
+
+
+def test_natural_curiosity_means_observe_and_research(mod):
+    # Rita: likes Farming, Natural Curiosity. Ranch stays her primary (leftmost);
+    # science comes in at 2 as a liked job.
+    rt, AP = run(mod, LAARA_RITA + r"""
+ActivityTypes.Observing = { id = "Observing", Skill = "Intellectual" }
+ActivityGroups.Observe = { SortKey = 150, Activities = { "Observing" } }
+for _, s in ipairs({ Medic, Chef, Builder }) do s.prio.Observe = 3 end
+Chef.traits = { NaturalCuriosity = true }
+""")
+    rita = prio(rt, "Chef")
+    assert rita["Ranch"] == 1
+    assert rita["Observe"] == rita["Research"] == 2

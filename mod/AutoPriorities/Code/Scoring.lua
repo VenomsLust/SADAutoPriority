@@ -43,6 +43,9 @@ S.trait_groups = {
 	MasterHunter = { "Hunt" },
 	Genius = { "Research" },
 	AnimalTamer = { "Ranch" },
+	-- In the game it only field-observes species on expeditions; the leaning
+	-- toward science is what counts here.
+	NaturalCuriosity = { "Observe", "Research" },
 }
 
 -- Does the survivor have a specialist trait for this group?
@@ -225,8 +228,8 @@ end
 
 -- Gives each managed survivor one primary job at primary_priority. Survivors
 -- with the fewest Interested jobs choose first; those with none choose last.
---   Interested jobs: the one with the fewest primaries so far, then leftmost.
---   No Interested job: a Normal job that uses a skill (never a chore such as
+--   Interested jobs nobody else holds as primary: the leftmost.
+--   No such job (none liked, or all taken): a Normal job that uses a skill (never a chore such as
 --   Handle or Deliver, which everyone does anyway), preferring the one fewest
 --   other survivors have at 1-2, then fewest primaries, then leftmost. With no
 --   such job they get no primary.
@@ -236,7 +239,8 @@ end
 -- A primary picked from Interested jobs brings its family along: the
 -- survivor's other Interested jobs that share a skill with it (Harvest, Plant
 -- and Ranch all use Farming) or come from the same specialist trait (Avid
--- Farmer: Plant and Harvest) also go to 1 (Config.primary_family). Equal
+-- Farmer: Plant and Harvest) also go to 1 (Config.primary_family), except jobs
+-- already someone else's primary or family (they stay at 2). Equal
 -- priorities are worked left to right, so the family is done in column order
 -- right after Heal. Family members count as taken when spreading primaries.
 function S.choose_primaries(survivors, managed, groups, plan, prefs, owned, forced)
@@ -300,9 +304,19 @@ function S.choose_primaries(survivors, managed, groups, plan, prefs, owned, forc
 
 	for _, o in ipairs(order) do
 		local s = o.s
-		local list = candidates(s, "Interested")
+		-- Liked jobs nobody holds yet. When every liked job is already someone's
+		-- primary, a fallback primary (below) beats doubling up; the liked jobs
+		-- stay at their rank (2). Only with no fallback either do they double up.
+		local liked = candidates(s, "Interested")
+		local list = {}
+		for _, gid in ipairs(liked) do
+			if (taken[gid] or 0) == 0 then list[#list + 1] = gid end
+		end
 		local fallback = #list == 0
-		if fallback then list = candidates(s, "Normal") end
+		if fallback then
+			list = candidates(s, "Normal")
+			if #list == 0 and #liked > 0 then list, fallback = liked, false end
+		end
 		local best, best_staff
 		for _, gid in ipairs(list) do   -- column order: the first wins ties
 			local t = taken[gid] or 0
@@ -317,6 +331,10 @@ function S.choose_primaries(survivors, managed, groups, plan, prefs, owned, forc
 		end
 		AP.primaries[s] = best
 		if best then
+			-- What other survivors already hold as primary or family, before this
+			-- survivor's own picks: their family doesn't double up on it.
+			local before = {}
+			for gid, n in pairs(taken) do before[gid] = n end
 			local function give(gid)
 				taken[gid] = (taken[gid] or 0) + 1
 				for _, o in ipairs(S.raise(s, gid, cfg.primary_priority, plan, prefs, owned)) do
@@ -326,7 +344,9 @@ function S.choose_primaries(survivors, managed, groups, plan, prefs, owned, forc
 			give(best)
 			if not fallback and cfg.primary_family then
 				for _, gid in ipairs(S.family(s, best, groups, plan, prefs, owned)) do
-					if plan[s][gid] ~= cfg.primary_priority then give(gid) end
+					if plan[s][gid] ~= cfg.primary_priority and (before[gid] or 0) == 0 then
+						give(gid)
+					end
 				end
 			end
 		end
@@ -339,7 +359,8 @@ end
 -- chores such as Handle or Deliver, their primary, or a rule's group).
 -- Two rounds, so a survivor early in the list can't take the job that suits a
 -- later one: first everyone who can takes a job sharing a skill with their
--- primary (keeps Harvest, Plant and Ranch with one farmer); then the rest take
+-- primary (keeps Harvest, Plant and Ranch with one farmer) that nobody else has
+-- at 1 (someone's primary already); then the rest take
 -- the job fewest other survivors have at 1-2. Ties: leftmost. Each pick counts
 -- for the next. AP.secondaries holds the picks (weak keys).
 function S.choose_secondaries(survivors, managed, groups, plan, prefs, owned)
@@ -372,7 +393,20 @@ function S.choose_secondaries(survivors, managed, groups, plan, prefs, owned)
 		if not has then needers[#needers + 1] = s end
 	end
 
-	-- Best candidate for s; with kin_only, only groups sharing a primary skill.
+	-- Does anyone but `me` have the group at 1?
+	local function someones_one(gid, me)
+		for _, o in ipairs(survivors) do
+			if o ~= me and U.alive(o) then
+				local p = plan[o] and plan[o][gid]
+				if p == nil then p = U.current_priorities(o)[gid] end
+				if p == 1 then return true end
+			end
+		end
+		return false
+	end
+
+	-- Best candidate for s; with kin_only, only groups sharing a primary skill
+	-- that nobody else has at 1.
 	local function pick(s, kin_only)
 		local primary = AP.primaries[s]
 		local pskills = {}
@@ -389,7 +423,7 @@ function S.choose_secondaries(survivors, managed, groups, plan, prefs, owned)
 				for _, sk in ipairs(skills) do
 					if pskills[sk] then kin = true end
 				end
-				if kin or not kin_only then
+				if not kin_only or (kin and not someones_one(g.id, s)) then
 					local st = staffed(g.id, s)
 					if not best or st < best_staff then best, best_staff = g.id, st end
 				end
