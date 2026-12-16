@@ -1,5 +1,6 @@
--- Auto Priorities: the core. Loaded first; Scoring.lua and Needs.lua add to
--- the AutoPriorities table, and the loop at the bottom of Apply.lua runs it.
+-- Auto Priorities: the core (settings, helpers, locks, options, API). Loaded
+-- first; Scoring.lua, Needs.lua and Rules.lua add to the AutoPriorities table,
+-- and Apply.lua, loaded last, applies the plan and runs the loop.
 --
 -- The mod sandbox has no math library and errors on undefined globals, so
 -- every engine global is read with rawget (U.global) and every engine call is
@@ -28,14 +29,15 @@ AP.API = 1
 AP.Config = AP.Config or {
 	tick_ms = 2000,              -- real-time loop period
 	install_every_ms = 5000,     -- re-check the restriction toggle is in place
+	bulk_groups = 6,             -- this many changes to one survivor in a tick is a reset, not a lock
 	update_hours = 2,            -- game hours between priority passes
 	everyone = false,            -- manage every survivor, not just those with the toggle
 	react_to_needs = true,       -- raise priorities for urgent colony needs
 	numbered_mode = true,        -- switch a new game from Simple Priorities to numbers
 	use_traits = true,           -- specialist traits (Master Builder, ...) count as Interested
-	-- Ranks (Scoring.lua). Skill levels rise fast, so only preferences
-	-- (skill inclinations), critical jobs and coverage decide. Equal ranks are
-	-- worked left to right in the priorities panel (Heal first, Deliver last).
+	-- Ranks and steps (Scoring.lua). Skill levels rise fast, so preferences
+	-- (skill inclinations and traits) decide. Equal ranks are worked left to
+	-- right in the priorities panel (Heal first, Deliver last).
 	critical_groups = "Heal,Handle,Construct,Cook,Deliver", -- never turned off
 	primary_priority = 1,        -- each survivor's primary job
 	primary_family = true,       -- liked jobs sharing the primary's skill or trait go to 1 too

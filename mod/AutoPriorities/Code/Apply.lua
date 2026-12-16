@@ -11,8 +11,6 @@
 local AP = AutoPriorities
 local U = AP.Util
 
-AP.Config.bulk_groups = AP.Config.bulk_groups or 6
-
 AP.counters = AP.counters or { passes = 0, changes = 0, locks = 0, needs = "", rules = "" }
 AP.pending = AP.pending or {}         -- unit -> { [group_id] = true } this tick
 AP.last_toggle = AP.last_toggle or setmetatable({}, { __mode = "k" })
@@ -49,7 +47,6 @@ function AP.apply()
 	local needs, active = AP.Needs.current()
 	local plan, rules = AP.Scoring.plan(survivors, groups, needs)
 	local numbered = U.numbered_mode()
-	local lowest = U.lowest_priority()
 	local changes, managed = 0, 0
 	for _, s in ipairs(survivors) do
 		local want = plan[s]
@@ -60,7 +57,7 @@ function AP.apply()
 			for _, g in ipairs(groups) do
 				local p = want[g.id]
 				if p then
-					if not numbered then p = AP.Scoring.to_on_off(p, lowest) end
+					if not numbered then p = AP.Scoring.to_on_off(p) end
 					if (cur[g.id] or 0) ~= p and set_priority(s, g.id, p) then
 						changes = changes + 1
 						changed = true

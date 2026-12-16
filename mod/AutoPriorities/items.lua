@@ -46,7 +46,7 @@ PlaceObj('ModItemOptionToggle', {
 PlaceObj('ModItemOptionToggle', {
 	'name', "RequiredJobs",
 	'DisplayName', "Required jobs always staffed",
-	'Help', "Cook, Plant, Ranch and Construct always have someone at priority 2 or better; if nobody does, the survivor with the least on their plate who doesn't mind the job takes it.",
+	'Help', "Cook, Plant, Ranch and Construct always have someone at priority 2 or better; if nobody does, someone who doesn't mind the job takes it, preferably someone already working the same skill.",
 	'DefaultValue', true,
 }),
 PlaceObj('ModItemOptionToggle', {

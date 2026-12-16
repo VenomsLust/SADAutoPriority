@@ -36,9 +36,10 @@ are worked left to right.
    `unit.id` (the CharacterDef id; `Lua/Human.lua` sets `self.id = def.id`), gets it as
    their primary job and every other managed survivor gets 0. Applies only when the
    character is alive and can do the job. Later steps skip the group.
-   **Linked groups** (`Config.linked_groups`, `"Harvest+Farm,Observe+Research"`; `Scoring.raise`): every step
-   below assigns ranks through `raise`, which gives a group's linked partners the same rank
-   when the survivor can do them, isn't Indifferent to them, and no rule owns them.
+   **Linked groups** (`Config.linked_groups`, `"Harvest+Farm,Observe+Research"`;
+   `Scoring.raise`): every step below assigns ranks through `raise`, which gives a group's
+   linked partners the same rank when the survivor can do them, isn't Indifferent to them,
+   and no rule owns them.
 5. **Primary jobs** (`Scoring.choose_primaries`): one per survivor at 1; never Heal or a
    rule's group. Survivors with the fewest Interested groups choose first (those with none
    choose last). From Interested groups nobody holds as primary yet: the leftmost. With
@@ -52,16 +53,19 @@ are worked left to right.
    linked to it by one of their specialist traits, except groups already another survivor's
    primary or family (they stay at their rank, 2 for Interested). Family members count as
    taken.
-6. **Required jobs** (`Scoring.require`, before secondaries, so a required job given at 2 is that survivor's secondary): each of `required_groups`
-   (Cook, Farm, Ranch, Construct) needs someone at `required_priority` (2) or better,
-   counting unmanaged and locked survivors. If nobody has it, the managed survivor who
-   minds it least (Interested, Normal, then Indifferent), then who already works a group
-   sharing one of its skills at 1–2, then with the fewest groups at 1–2, gets 2. Rule-owned groups are skipped. `stats().required` lists what was filled.
+6. **Required jobs** (`Scoring.require`; before secondaries, so a required job given at 2
+   is that survivor's secondary): each of `required_groups` (Cook, Farm, Ranch, Construct)
+   needs someone at `required_priority` (2) or better, counting unmanaged and locked
+   survivors. If nobody has it, the managed survivor who minds it least (Interested,
+   Normal, then Indifferent), then who already works a group sharing one of its skills at
+   1–2, then with the fewest groups at 1–2, gets 2. Rule-owned groups are skipped.
+   `stats().required` lists what was filled.
 7. **Secondary jobs** (`Scoring.choose_secondaries`): a managed survivor with nothing at
-   `secondary_priority` (2) in a skilled group (Heal and chores like Handle don't count) gets one Normal group that uses a skill (not Heal, a chore,
-   their primary or a rule's group). Two rounds: first, those who can take a group sharing a
-   skill with their primary that no other survivor has at 1; then the rest take the group the fewest other survivors have
-   at 1–2. Ties go leftmost; each pick counts for the next.
+   `secondary_priority` (2) in a skilled group (Heal and chores like Handle don't count)
+   gets one Normal group that uses a skill (not Heal, a chore, their primary or a rule's
+   group). Two rounds: first, those who can take a group sharing a skill with their
+   primary that no other survivor has at 1; then the rest take the group the fewest other
+   survivors have at 1–2. Ties go leftmost; each pick counts for the next.
 8. **Coverage**: a group with nobody at `coverage_priority` (3) or better goes to the managed
    survivor with the fewest groups at that rank who isn't Indifferent to it.
 
@@ -97,13 +101,16 @@ for one survivor within one 2 s tick counts as a reset: it is replanned, not loc
 
 Locks live on the unit (`unit.auto_priorities_locks`), so they should be saved with it.
 
+## Checked in the running game
+
+- The toggle shows in Other restrictions, checked by default, on new and arriving survivors.
+- `ActivityPriorityChanged` fires inside `rfnSetActivityGroupPriority`, so the `applying`
+  flag catches the mod's own changes (145 passes, 332 changes, 0 locks).
+- New games switch to numbered priorities and are planned at once; the panel redraws.
+
 ## Not yet checked in the running game
 
-- The toggle shows in Other restrictions and the checkbox sets `unit.auto_priorities`
-  (same mechanism as Advanced Combat, so likely fine).
-- `ActivityPriorityChanged` fires synchronously inside `rfnSetActivityGroupPriority`, so
-  the `applying` flag catches our own changes. (It is a plain `Msg`, so it should.)
-- Locks survive save and load.
+- A hand-set priority locks, and locks survive save and load.
 - The scale of `GetDisplayedResAmount("Food")` (assumed ×1000, so the default low-food
   threshold is 15 food per survivor).
 - Calling `rfnSetActivityGroupPriority` directly (not through `NetSyncEvent("ObjFunc", ...)`
