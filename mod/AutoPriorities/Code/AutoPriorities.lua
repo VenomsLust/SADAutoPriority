@@ -21,7 +21,7 @@
 local AP = rawget(_G, "AutoPriorities")
 if not AP then AP = {}; rawset(_G, "AutoPriorities", AP) end
 
-AP.Version = "0.2.0"
+AP.Version = "0.3.0"
 AP.API = 2   -- 2: unlock() removed (no more locks)
 
 -- Settings. Mod options (items.lua) override the ones they name; see

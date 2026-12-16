@@ -107,9 +107,9 @@ end
 function AP.install()
 	return U.install_restriction({
 		id = AP.toggle,
-		display_name = U.text(889100100001, "Auto priorities"),
+		display_name = U.text(751938796077, "Auto priorities"),
 		default = true,
-		rollover_text = U.text(889100100002,
+		rollover_text = U.text(602060655556,
 			"Sets this survivor's work priorities from what they like: one primary job at 1, "
 			.. "Heal at 1, liked jobs at 2, and disliked jobs off (or last, if critical). "
 			.. "To set this survivor's priorities by hand, uncheck this box."),
