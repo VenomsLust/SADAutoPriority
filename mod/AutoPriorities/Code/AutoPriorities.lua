@@ -32,11 +32,15 @@ AP.Config = AP.Config or {
 	everyone = false,            -- manage every survivor, not just those with the toggle
 	react_to_needs = true,       -- raise priorities for urgent colony needs
 	numbered_mode = true,        -- switch a new game from Simple Priorities to numbers
+	use_traits = true,           -- specialist traits (Master Builder, ...) count as Interested
 	-- Ranks (Scoring.lua). Skill levels rise fast, so only preferences
 	-- (skill inclinations), critical jobs and coverage decide. Equal ranks are
 	-- worked left to right in the priorities panel (Heal first, Deliver last).
 	critical_groups = "Heal,Handle,Construct,Cook,Deliver", -- never turned off
 	primary_priority = 1,        -- each survivor's primary job
+	primary_family = true,       -- liked jobs sharing the primary's skill or trait go to 1 too
+	use_secondary = true,        -- a survivor with no 2 gets a secondary job there
+	secondary_priority = 2,
 	heal_priority = 1,           -- Heal (critical, leftmost: done before the primary)
 	heal_indifferent_priority = 2, -- Heal for a survivor Indifferent to Healing
 	interested_priority = 2,     -- other Interested jobs
@@ -45,6 +49,9 @@ AP.Config = AP.Config or {
 	critical_indifferent_priority = 5, -- critical jobs they're Indifferent to (clamped to the lowest)
 	indifferent_off = true,      -- non-critical Indifferent jobs are turned off (0)
 	coverage_priority = 3,       -- every group gets someone at this priority or better
+	required_groups = "Cook,Farm,Ranch,Construct", -- must have someone at required_priority
+	required_priority = 2,       -- (Farm is the panel's Plant column)
+	use_required = true,         -- run the required-jobs sweep
 	-- Needs (Needs.lua)
 	low_food_per_survivor = 15000, -- Food (x1000) per survivor that counts as low
 	need_boost = 1,              -- priority levels a need raises a group by
@@ -53,6 +60,8 @@ AP.Config = AP.Config or {
 AP.Limits = {
 	update_hours = { 1, 24 },
 	coverage_priority = { 1, 5 },
+	required_priority = { 1, 5 },
+	secondary_priority = { 1, 5 },
 	primary_priority = { 1, 5 },
 	heal_priority = { 1, 5 },
 	heal_indifferent_priority = { 1, 5 },
@@ -286,6 +295,9 @@ AP.option_keys = {
 	KenOnlyScavenger = "ken_only_scavenger",
 	IndifferentOff = "indifferent_off",
 	NumberedPriorities = "numbered_mode",
+	SpecialistTraits = "use_traits",
+	RequiredJobs = "use_required",
+	SecondaryJobs = "use_secondary",
 }
 
 function AP.read_options()

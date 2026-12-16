@@ -32,6 +32,24 @@ PlaceObj('ModItemOptionToggle', {
 	'DefaultValue', true,
 }),
 PlaceObj('ModItemOptionToggle', {
+	'name', "SpecialistTraits",
+	'DisplayName', "Specialist traits count as interests",
+	'Help', "A survivor with a job trait (Master Builder, Avid Farmer, Impeccable Healer, Exquisite Cook, ...) is treated as Interested in that job.",
+	'DefaultValue', true,
+}),
+PlaceObj('ModItemOptionToggle', {
+	'name', "SecondaryJobs",
+	'DisplayName', "Secondary job for everyone",
+	'Help', "A survivor with nothing at priority 2 gets one job there: preferably one using the same skill as their primary job, else one nobody else is on.",
+	'DefaultValue', true,
+}),
+PlaceObj('ModItemOptionToggle', {
+	'name', "RequiredJobs",
+	'DisplayName', "Required jobs always staffed",
+	'Help', "Cook, Plant, Ranch and Construct always have someone at priority 2 or better; if nobody does, the survivor with the least on their plate who doesn't mind the job takes it.",
+	'DefaultValue', true,
+}),
+PlaceObj('ModItemOptionToggle', {
 	'name', "ReactToNeeds",
 	'DisplayName', "React to colony needs",
 	'Help', "Raise Cook and Harvest when food runs low.",

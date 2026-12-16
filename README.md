@@ -16,17 +16,34 @@ before a primary job at 1, and Deliver is always last of its rank.
 | Priority | Jobs |
 |---|---|
 | 1 | Heal (2 if they're Indifferent to Healing), and the survivor's **primary job** |
-| 2 | Other jobs they're Interested in |
+| 2 | Other jobs they're Interested in; a secondary job for anyone with none |
 | 3 | Critical jobs (Heal, Handle, Construct, Cook, Deliver), and coverage |
 | 4 | Other jobs |
 | 5 | Critical jobs they're Indifferent to: still on, done last |
 | off | Non-critical jobs they're Indifferent to (they'd lose happiness doing them) |
 
-- **Primary job:** one per survivor, from their Interested jobs (else a Normal one),
-  spread so two survivors don't share one if they can avoid it. Survivors with the fewest
-  Interested jobs choose first.
+- **Primary job:** one per survivor, from their Interested jobs, spread so two survivors
+  don't share one if they can avoid it. Survivors with the fewest Interested jobs choose
+  first. A survivor with no Interested job gets a Normal job that uses a skill (never a
+  chore like Handle or Deliver), preferring one nobody else has at 1–2; with none, no primary.
+- **Primary family:** a primary from liked jobs brings along the survivor's other liked jobs
+  that share its skill (Harvest, Plant, Ranch: Farming) or specialist trait (Avid Carpenter:
+  Craft, Construct), all at 1. Equal priorities are worked left to right, so they're done in
+  column order right after Heal.
+- **Specialist traits** (a mod option, on by default): a survivor with a job trait (Master
+  Builder, Engineer, Avid Carpenter/Farmer/Tailor, Exquisite Cook, Impeccable Healer,
+  Experienced Scavenger, Prospector, Master Hunter, Genius, Animal Tamer) counts as
+  Interested in that job.
+- **Secondary job** (a mod option, on by default): a survivor with nothing at 2 gets one
+  skilled job they're Normal toward at 2, preferring one sharing their primary's skill
+  (Harvest → Plant, Research → Observe), then one nobody else is on.
 - **Coverage:** a job nobody has at 3 or better goes to the survivor with the fewest jobs at
   that rank who doesn't mind it.
+- **Required jobs** (second sweep; a mod option, on by default): Cook, Plant, Ranch and
+  Construct always have someone at 1 or 2. If nobody does, someone who doesn't mind the job
+  gets it at 2 (someone who dislikes it only as a last resort), preferring a survivor who
+  already works a job with the same skill (so Harvest, Plant and Ranch stay with one farmer),
+  then the one with the fewest jobs at 1–2.
 - **Colony needs:** low food raises Cook and Harvest one level (not for those Indifferent).
 - **Rules** (each a mod option, on by default): when **Emelin** is in the colony, Cook is
   her primary job and off for everyone else; the same for **Ken** and Scavenge.

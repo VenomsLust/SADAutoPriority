@@ -28,7 +28,7 @@ def test_no_emelin_no_rule(mod):
 
 def test_emelin_who_cannot_cook_does_not_stop_the_others(mod):
     rt, AP = run(mod, 'Chef.id = "Emelin"; Chef.cant = { Cooking = true }')
-    assert prio(rt, "Builder")["Cook"] == 3
+    assert prio(rt, "Builder")["Cook"] == 2   # Cook is required: someone takes it
     assert "EmelinCooks" not in AP.stats().rules
 
 

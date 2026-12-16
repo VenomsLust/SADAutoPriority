@@ -27,7 +27,8 @@ function AP.stats()
 	end
 	table.sort(primaries)
 	return { passes = c.passes, changes = c.changes, locks = c.locks, needs = c.needs,
-		rules = c.rules, primaries = table.concat(primaries, ",") }
+		rules = c.rules, primaries = table.concat(primaries, ","),
+		required = table.concat(AP.required_filled or {}, ",") }
 end
 
 ---------------------------------------------------------------- applying

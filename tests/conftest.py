@@ -56,6 +56,7 @@ function H:rfnSetActivityGroupPriority(g, p)
   Msg("ActivityPriorityChanged", self, g, p)
 end
 function H:rfnSetRestriction(id, v) self[id] = v end
+function H:HasTrait(id) return (self.traits or {})[id] == true end
 SetCalls = {}
 Modified = {}
 ModeToggles = 0
