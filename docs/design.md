@@ -43,6 +43,24 @@ Rules change only managed survivors and never a locked group. With per-survivor 
 an unmanaged survivor can still cook while Emelin is present; use *Manage every survivor*
 to make "only" strict.
 
+## When a pass runs
+
+- Every `update_hours` game hours, and at the next 2 s tick after: `NewGame`,
+  `GameStarted`, `NewMapLoaded`, `LoadGame`, `HumanInit` (an arrival),
+  `PrioritiesDialogModeChanged`, mod options changing, a survivor's toggle being clicked,
+  the game resetting a survivor's priorities, game time going backwards (another map),
+  or the set of survivors changing.
+- A pass with nobody to plan (main menu, before landing) doesn't start the timer.
+- After changing a survivor, the mod calls `ObjModified(unit)`: the priorities panel only
+  redraws a row then (`rfnSetActivityGroupPriority` doesn't call it).
+
+## Simple Priorities
+
+`PriorityUIModeToggled` is a GameVar (`Lua/UI/PrioritiesDialog.lua`), false in every new
+game: the panel shows on/off only. On `NewGame` the mod sends
+`NetSyncEvent("ToggleActivityPriorityMode", UIPlayer)` once (as the panel's button does),
+when the crew exists. Loaded saves keep their mode. Option: `numbered_mode`.
+
 ## Manual-change detection
 
 Every change to a group sends `ActivityPriorityChanged`. The mod sets `AP.applying` around

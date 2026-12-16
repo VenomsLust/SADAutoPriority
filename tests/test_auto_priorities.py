@@ -193,3 +193,97 @@ def test_step_runs_a_pass_then_waits(mod):
     assert AP.next_update == 12345 + 2 * 60000   # GameTime() + update_hours
     AP.step(200000)
     assert AP.stats().passes == 1
+
+
+def test_keeps_trying_until_there_is_someone_to_plan(mod):
+    # Main menu or the moments before landing: no survivors yet.
+    rt, AP = mod("UIPlayer.labels.Survivors = {}")
+    AP.step(100000)
+    assert AP.next_update == 0
+    rt.execute("UIPlayer.labels.Survivors = { Medic, Chef, Builder }")
+    AP.step(102000)
+    assert prio(rt, "Medic")["Heal"] == 1
+    assert AP.next_update == 12345 + 2 * 60000
+
+
+def test_a_new_game_plans_at_once(mod):
+    rt, AP = mod()
+    AP.step(100000)
+    assert AP.next_update > 0
+    rt.execute("function GameTime() return 500 end")   # a new map: the clock starts over
+    rt.execute("Medic.prio.Heal = 3")
+    AP.step(102000)
+    assert prio(rt, "Medic")["Heal"] == 1
+
+
+def test_a_new_survivor_plans_at_once(mod):
+    rt, AP = mod("UIPlayer.labels.Survivors = { Medic, Chef }")
+    AP.step(100000)
+    assert prio(rt, "Builder")["Construct"] == 3
+    rt.execute("table.insert(UIPlayer.labels.Survivors, Builder)")
+    AP.step(102000)
+    assert prio(rt, "Builder")["Construct"] == 1
+
+
+def test_game_start_messages_plan_at_once(mod):
+    rt, AP = mod()
+    for msg in ("GameStarted", "NewMapLoaded", "LoadGame", "HumanInit"):
+        AP.next_update = 10 ** 9
+        rt.execute(f'Msg("{msg}")')
+        assert AP.next_update == 0, msg
+
+
+def test_the_panel_is_told_to_redraw_changed_survivors(mod):
+    rt, AP = mod("Builder.auto_priorities = false")
+    AP.apply()
+    assert sorted(rt.globals().Modified.values()) == ["Chef", "Medic"]
+    rt.execute("Modified = {}")
+    AP.apply()   # nothing changed: no redraw
+    assert list(rt.globals().Modified.values()) == []
+
+
+def test_a_new_game_switches_to_numbered_priorities(mod):
+    rt, AP = mod("PriorityUIModeToggled = false")
+    rt.execute('Msg("NewGame")')
+    AP.step(100000)
+    g = rt.globals()
+    assert g.PriorityUIModeToggled is True
+    assert g.ModeToggles == 1
+    assert prio(rt, "Builder")["Construct"] == 1   # ranks, not on/off
+    AP.step(102000)
+    assert g.ModeToggles == 1   # only once
+
+
+def test_waits_for_survivors_before_switching(mod):
+    rt, AP = mod("PriorityUIModeToggled = false; UIPlayer.labels.Survivors = {}")
+    rt.execute('Msg("NewGame")')
+    AP.step(100000)
+    assert rt.globals().ModeToggles == 0
+    rt.execute("UIPlayer.labels.Survivors = { Medic, Chef, Builder }")
+    AP.step(102000)
+    assert rt.globals().ModeToggles == 1
+
+
+def test_a_loaded_save_keeps_simple_priorities(mod):
+    rt, AP = mod("PriorityUIModeToggled = false")
+    rt.execute('Msg("LoadGame")')
+    AP.step(100000)
+    assert rt.globals().PriorityUIModeToggled is False
+    assert set(prio(rt, "Medic").values()) <= {0, 3}
+
+
+def test_switching_can_be_turned_off(mod):
+    rt, AP = mod("PriorityUIModeToggled = false; CurrentModOptions = { NumberedPriorities = false }")
+    rt.execute('Msg("NewGame")')
+    AP.step(100000)
+    assert rt.globals().PriorityUIModeToggled is False
+
+
+def test_a_mode_change_plans_again(mod):
+    rt, AP = mod("PriorityUIModeToggled = false")
+    AP.step(100000)
+    assert prio(rt, "Builder")["Construct"] == 3   # on/off
+    rt.execute('NetSyncEvent("ToggleActivityPriorityMode", UIPlayer)')   # the player clicks
+    assert AP.next_update == 0
+    AP.step(102000)
+    assert prio(rt, "Builder")["Construct"] == 1

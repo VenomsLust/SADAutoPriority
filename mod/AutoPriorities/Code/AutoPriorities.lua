@@ -31,6 +31,7 @@ AP.Config = AP.Config or {
 	update_hours = 2,            -- game hours between priority passes
 	everyone = false,            -- manage every survivor, not just those with the toggle
 	react_to_needs = true,       -- raise priorities for urgent colony needs
+	numbered_mode = true,        -- switch a new game from Simple Priorities to numbers
 	-- Ranks (Scoring.lua). Skill levels rise fast, so only preferences
 	-- (skill inclinations), critical jobs and coverage decide. Equal ranks are
 	-- worked left to right in the priorities panel (Heal first, Deliver last).
@@ -137,6 +138,12 @@ function U.clamp(v, lo, hi)
 	if v < lo then return lo end
 	if v > hi then return hi end
 	return v
+end
+
+-- Tells the UI an object changed (ObjModified), so open panels redraw it.
+function U.modified(obj)
+	local fn = U.global("ObjModified")
+	if type(fn) == "function" then pcall(fn, obj) end
 end
 
 function U.player()
@@ -278,6 +285,7 @@ AP.option_keys = {
 	EmelinOnlyCook = "emelin_only_cook",
 	KenOnlyScavenger = "ken_only_scavenger",
 	IndifferentOff = "indifferent_off",
+	NumberedPriorities = "numbered_mode",
 }
 
 function AP.read_options()

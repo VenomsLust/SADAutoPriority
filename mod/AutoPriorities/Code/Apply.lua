@@ -40,29 +40,35 @@ local function set_priority(s, group_id, p)
 end
 
 -- One pass: plans every managed survivor and sets the groups that differ.
--- Returns the number of groups changed.
+-- Returns the number of groups changed and the number of survivors planned.
 function AP.apply()
 	local survivors = U.survivors()
 	local groups = U.activity_groups()
-	if #groups == 0 then return 0 end
+	if #groups == 0 then return 0, 0 end
 	local needs, active = AP.Needs.current()
 	local plan, rules = AP.Scoring.plan(survivors, groups, needs)
 	local numbered = U.numbered_mode()
 	local lowest = U.lowest_priority()
-	local changes = 0
+	local changes, managed = 0, 0
 	for _, s in ipairs(survivors) do
 		local want = plan[s]
+		if want then managed = managed + 1 end
 		if want and type(U.field(s, "rfnSetActivityGroupPriority")) == "function" then
 			local cur = U.current_priorities(s)
+			local changed = false
 			for _, g in ipairs(groups) do
 				local p = want[g.id]
 				if p then
 					if not numbered then p = AP.Scoring.to_on_off(p, lowest) end
 					if (cur[g.id] or 0) ~= p and set_priority(s, g.id, p) then
 						changes = changes + 1
+						changed = true
 					end
 				end
 			end
+			-- Redraw the priorities panel: it only refreshes a survivor's row when
+			-- they are marked modified (rfnSetActivityGroupPriority doesn't).
+			if changed then U.modified(s) end
 		end
 	end
 	local c = AP.counters
@@ -70,7 +76,7 @@ function AP.apply()
 	c.changes = c.changes + changes
 	c.needs = table.concat(active, ",")
 	c.rules = table.concat(rules or {}, ",")
-	return changes
+	return changes, managed
 end
 
 -- Run a pass at the next tick, whatever the timer says.
@@ -144,6 +150,35 @@ on_msg("ActivityPriorityChanged", function(unit, group_id, priority)
 	AP.on_priority_changed(unit, group_id, priority)
 end)
 
+-- A new game, a loaded save, a new map or a new survivor: plan at the next
+-- tick instead of waiting for the timer. (The game resets a new survivor's
+-- priorities when they arrive, and every survivor's at game start.)
+for _, name in ipairs({ "GameStarted", "NewMapLoaded", "LoadGame", "HumanInit" }) do
+	on_msg(name, function() AP.apply_soon() end)
+end
+
+-- Every new game starts in Simple Priorities (the PriorityUIModeToggled game
+-- var is false), where only on/off is shown and the ranks are lost. A new game
+-- is switched to numbered priorities once, as the panel's button does; a loaded
+-- save keeps the mode the player chose.
+on_msg("NewGame", function()
+	AP.switch_mode_pending = true
+	AP.apply_soon()
+end)
+
+-- The player (or the mod) switched modes: plan again for the new mode.
+on_msg("PrioritiesDialogModeChanged", function() AP.apply_soon() end)
+
+function AP.switch_to_numbered()
+	AP.switch_mode_pending = false
+	if not AP.Config.numbered_mode or U.numbered_mode() then return false end
+	local send, player = U.global("NetSyncEvent"), U.player()
+	if type(send) ~= "function" or not player then return false end
+	local ok = pcall(send, "ToggleActivityPriorityMode", player)
+	if ok then AP.apply_soon() end
+	return ok
+end
+
 on_msg("ApplyModOptions", function(id)
 	if id == "AutoPriorities" then
 		AP.read_options()
@@ -161,12 +196,35 @@ function AP.step(now)
 	end
 	AP.flush_pending()
 	AP.check_toggles()
+	if AP.switch_mode_pending and #U.survivors() > 0 then AP.switch_to_numbered() end
 	local gt = U.game_time()
-	if gt >= AP.next_update then
-		local ok, err = pcall(AP.apply)
-		if not ok then U.log("apply error: " .. tostring(err)) end
-		AP.next_update = gt + AP.Config.update_hours * U.const("HourDuration", 60000)
+	-- Game time going backwards means another map (a new game or a load).
+	if AP.last_game_time and gt < AP.last_game_time then AP.apply_soon() end
+	AP.last_game_time = gt
+	-- Survivors arrived or left.
+	local key = AP.survivors_key()
+	if key ~= AP.last_survivors then
+		AP.last_survivors = key
+		AP.apply_soon()
 	end
+	if gt >= AP.next_update then
+		local ok, err, managed = pcall(AP.apply)
+		if not ok then U.log("apply error: " .. tostring(err)) end
+		if ok and (managed or 0) == 0 then
+			AP.next_update = 0   -- nobody to plan yet (main menu, landing): try next tick
+		else
+			AP.next_update = gt + AP.Config.update_hours * U.const("HourDuration", 60000)
+		end
+	end
+end
+
+-- Which survivors are here, as a string (handles in list order).
+function AP.survivors_key()
+	local out = {}
+	for _, s in ipairs(U.survivors()) do
+		out[#out + 1] = tostring(U.field(s, "handle") or s)
+	end
+	return table.concat(out, ",")
 end
 
 function AP.Start()

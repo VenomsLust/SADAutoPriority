@@ -57,6 +57,16 @@ function H:rfnSetActivityGroupPriority(g, p)
 end
 function H:rfnSetRestriction(id, v) self[id] = v end
 SetCalls = {}
+Modified = {}
+ModeToggles = 0
+NetSyncEvents = {}
+function NetSyncEvents.ToggleActivityPriorityMode(player)
+  ModeToggles = ModeToggles + 1
+  PriorityUIModeToggled = not PriorityUIModeToggled
+  Msg("PrioritiesDialogModeChanged", PriorityUIModeToggled)
+end
+function NetSyncEvent(name, ...) local f = NetSyncEvents[name]; if f then f(...) end end
+function ObjModified(o) Modified[#Modified + 1] = o.Name end
 
 local function survivor(h, name, skills, incl)
   local prio = {}

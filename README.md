@@ -33,7 +33,9 @@ before a primary job at 1, and Deliver is always last of its rank.
 - **Your changes win:** a job you change by hand is locked for that survivor. Click their
   toggle to hand it back.
 
-In the panel's on/off (checkbox) mode, every job that isn't off is on.
+New games start in the panel's *Simple Priorities* (on/off) mode, which hides the ranks, so
+the mod switches a new game to numbered priorities once (a mod option). Loaded saves keep
+the mode you chose; in on/off mode every job that isn't off is on.
 
 Details and the game code it relies on: [docs/design.md](docs/design.md).
 

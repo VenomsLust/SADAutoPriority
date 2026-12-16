@@ -26,6 +26,12 @@ PlaceObj('ModItemOptionToggle', {
 	'DefaultValue', false,
 }),
 PlaceObj('ModItemOptionToggle', {
+	'name', "NumberedPriorities",
+	'DisplayName', "Start new games with numbered priorities",
+	'Help', "New games start in Simple Priorities (on/off only), which hides Auto Priorities' ranks. Switch a new game to numbered priorities once; loaded saves keep the mode you chose.",
+	'DefaultValue', true,
+}),
+PlaceObj('ModItemOptionToggle', {
 	'name', "ReactToNeeds",
 	'DisplayName', "React to colony needs",
 	'Help', "Raise Cook and Harvest when food runs low.",
