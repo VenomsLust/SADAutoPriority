@@ -148,7 +148,45 @@ end
 --   needs      { [group_id] = levels } (Needs.lua), may be empty
 -- Returns plan, the ids of the rules that applied, and the preferences
 -- ({ [survivor] = { [group_id] = pref } }).
+-- Linked groups (Config.linked_groups, "Harvest+Farm,Observe+Research"): one job group in two
+-- columns. Whatever rank one gets, the other gets too. { [gid] = { partners } }
+function S.links()
+	local out = {}
+	for set in tostring(AP.Config.linked_groups or ""):gmatch("[^,]+") do
+		local ids = {}
+		for gid in set:gmatch("[^+%s]+") do ids[#ids + 1] = gid end
+		for _, a in ipairs(ids) do
+			out[a] = out[a] or {}
+			for _, b in ipairs(ids) do
+				if a ~= b then table.insert(out[a], b) end
+			end
+		end
+	end
+	return out
+end
+
+-- Sets survivor s to rank p in gid (if better than what they have) and does the
+-- same for its linked partners they can do, aren't Indifferent to and that no
+-- rule owns. Returns the partners raised.
+function S.raise(s, gid, p, plan, prefs, owned)
+	local mine = plan[s]
+	local cur = mine[gid]
+	if cur == nil or cur == 0 or p < cur then mine[gid] = p end
+	local raised = {}
+	for _, other in ipairs(S.current_links[gid] or {}) do
+		local q = mine[other]
+		if q ~= nil and not (owned and owned[other]) and prefs[s][other] ~= "Indifferent"
+			and (q == 0 or p < q) then
+			mine[other] = p
+			raised[#raised + 1] = other
+		end
+	end
+	return raised
+end
+S.current_links = {}
+
 function S.plan(survivors, groups, needs)
+	S.current_links = S.links()
 	local lowest = U.lowest_priority()
 	local critical = S.critical_set()
 	local plan, prefs, managed = {}, {}, {}
@@ -177,9 +215,11 @@ function S.plan(survivors, groups, needs)
 	local owned, forced, rules = {}, {}, {}
 	if AP.Rules then owned, forced, rules = AP.Rules.apply(survivors, groups, plan, prefs) end
 	S.choose_primaries(survivors, managed, groups, plan, prefs, owned, forced)
+	-- Required jobs before secondaries: a required job someone is given at 2
+	-- counts as their secondary, rather than landing next to another 2.
+	S.require(survivors, managed, groups, plan, prefs, owned)
 	S.choose_secondaries(survivors, managed, groups, plan, prefs, owned)
 	S.cover(survivors, managed, groups, plan, prefs, owned)
-	S.require(survivors, managed, groups, plan, prefs, owned)
 	return plan, rules, prefs
 end
 
@@ -277,12 +317,16 @@ function S.choose_primaries(survivors, managed, groups, plan, prefs, owned, forc
 		end
 		AP.primaries[s] = best
 		if best then
-			taken[best] = (taken[best] or 0) + 1
-			plan[s][best] = cfg.primary_priority
+			local function give(gid)
+				taken[gid] = (taken[gid] or 0) + 1
+				for _, o in ipairs(S.raise(s, gid, cfg.primary_priority, plan, prefs, owned)) do
+					taken[o] = (taken[o] or 0) + 1
+				end
+			end
+			give(best)
 			if not fallback and cfg.primary_family then
 				for _, gid in ipairs(S.family(s, best, groups, plan, prefs, owned)) do
-					taken[gid] = (taken[gid] or 0) + 1
-					plan[s][gid] = cfg.primary_priority
+					if plan[s][gid] ~= cfg.primary_priority then give(gid) end
 				end
 			end
 		end
@@ -292,11 +336,12 @@ end
 -- Secondary jobs: a managed survivor with nothing at secondary_priority (2)
 -- gets one job there, so they have something between their primary and the
 -- generic 3s and 4s. Candidates are Normal groups that use a skill (not Heal,
--- chores such as Handle or Deliver, their primary, or a rule's group);
--- preferred: one sharing a skill with their primary (keeps Harvest, Plant and
--- Ranch with one farmer), then the one fewest other survivors have at 1-2,
--- then the leftmost. In list order, so each choice
--- counts for the next survivor. AP.secondaries holds the picks (weak keys).
+-- chores such as Handle or Deliver, their primary, or a rule's group).
+-- Two rounds, so a survivor early in the list can't take the job that suits a
+-- later one: first everyone who can takes a job sharing a skill with their
+-- primary (keeps Harvest, Plant and Ranch with one farmer); then the rest take
+-- the job fewest other survivors have at 1-2. Ties: leftmost. Each pick counts
+-- for the next. AP.secondaries holds the picks (weak keys).
 function S.choose_secondaries(survivors, managed, groups, plan, prefs, owned)
 	AP.secondaries = setmetatable({}, { __mode = "k" })
 	if not AP.Config.use_secondary then return end
@@ -316,41 +361,51 @@ function S.choose_secondaries(survivors, managed, groups, plan, prefs, owned)
 	end
 	local skilled = {}
 	for _, g in ipairs(groups) do skilled[g.id] = #S.group_skills(g) > 0 end
+
+	-- Who needs one: Heal and the chores (Handle at 2) don't count as a 2.
+	local needers = {}
 	for _, s in ipairs(managed) do
-		-- Heal and the chores (Handle at 2) don't count as a 2 of their own.
 		local has = false
 		for gid, p in pairs(plan[s]) do
 			if p == want and gid ~= "Heal" and skilled[gid] then has = true end
 		end
-		if not has then
-			local primary = AP.primaries[s]
-			local pskills = {}
-			for _, sk in ipairs(primary and by_id[primary] and S.group_skills(by_id[primary]) or {}) do
-				pskills[sk] = true
-			end
-			local best, best_key
-			for _, g in ipairs(groups) do
-				local p = plan[s][g.id]
-				local skills = S.group_skills(g)
-				if g.id ~= "Heal" and g.id ~= primary and not owned[g.id] and #skills > 0
-					and p and p > 0 and prefs[s][g.id] == "Normal" then
-					local kin = 1
-					for _, sk in ipairs(skills) do
-						if pskills[sk] then kin = 0 end
-					end
-					local key = { kin, staffed(g.id, s) }
-					local better = not best
-					if not better then
-						for i = 1, 2 do
-							if key[i] ~= best_key[i] then better = key[i] < best_key[i]; break end
-						end
-					end
-					if better then best, best_key = g.id, key end
+		if not has then needers[#needers + 1] = s end
+	end
+
+	-- Best candidate for s; with kin_only, only groups sharing a primary skill.
+	local function pick(s, kin_only)
+		local primary = AP.primaries[s]
+		local pskills = {}
+		for _, sk in ipairs(primary and by_id[primary] and S.group_skills(by_id[primary]) or {}) do
+			pskills[sk] = true
+		end
+		local best, best_staff
+		for _, g in ipairs(groups) do
+			local p = plan[s][g.id]
+			local skills = S.group_skills(g)
+			if g.id ~= "Heal" and g.id ~= primary and not owned[g.id] and #skills > 0
+				and p and p > want and prefs[s][g.id] == "Normal" then
+				local kin = false
+				for _, sk in ipairs(skills) do
+					if pskills[sk] then kin = true end
+				end
+				if kin or not kin_only then
+					local st = staffed(g.id, s)
+					if not best or st < best_staff then best, best_staff = g.id, st end
 				end
 			end
-			if best then
-				plan[s][best] = want
-				AP.secondaries[s] = best
+		end
+		return best
+	end
+
+	for _, kin_only in ipairs({ true, false }) do
+		for _, s in ipairs(needers) do
+			if not AP.secondaries[s] then
+				local best = pick(s, kin_only)
+				if best then
+					S.raise(s, best, want, plan, prefs, owned)
+					AP.secondaries[s] = best
+				end
 			end
 		end
 	end
@@ -430,8 +485,7 @@ function S.cover(survivors, managed, groups, plan, prefs, skip)
 				end
 			end
 			if best then
-				plan[best][g.id] = want
-				load[best] = load[best] + 1
+				load[best] = load[best] + 1 + #S.raise(best, g.id, want, plan, prefs, skip)
 			end
 		end
 	end
@@ -501,7 +555,7 @@ function S.require(survivors, managed, groups, plan, prefs, skip)
 					end
 				end
 				if best then
-					plan[best][g.id] = want
+					S.raise(best, g.id, want, plan, prefs, skip)
 					AP.required_filled[#AP.required_filled + 1] = g.id
 				end
 			end

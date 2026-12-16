@@ -34,14 +34,19 @@ before a primary job at 1, and Deliver is always last of its rank.
   Builder, Engineer, Avid Carpenter/Farmer/Tailor, Exquisite Cook, Impeccable Healer,
   Experienced Scavenger, Prospector, Master Hunter, Genius, Animal Tamer) counts as
   Interested in that job.
+- **Harvest and Plant, and Observe and Research, are one job group each:** whatever rank one gets (primary, secondary,
+  coverage, required), the other gets too, unless the survivor can't do it or dislikes it.
+  The left column is worked first. (`linked_groups`, default `Harvest+Farm,Observe+Research`.)
 - **Handle at 2** for everyone (a mod option): rescuing and burying come first among the
   2s, being the second column. It doesn't count as anyone's secondary job.
 - **Secondary job** (a mod option, on by default): a survivor with nothing at 2 gets one
-  skilled job they're Normal toward at 2, preferring one sharing their primary's skill
-  (Harvest → Plant, Research → Observe), then one nobody else is on.
+  skilled job they're Normal toward at 2, in two rounds: first everyone who can takes one
+  sharing their primary's skill (Harvest → Ranch, Research → Observe); then the rest take
+  the one fewest others are on. So list order can't give away a job that suits someone later.
 - **Coverage:** a job nobody has at 3 or better goes to the survivor with the fewest jobs at
   that rank who doesn't mind it.
-- **Required jobs** (second sweep; a mod option, on by default): Cook, Plant, Ranch and
+- **Required jobs** (filled right after primary jobs, before secondaries, so a required job
+  at 2 counts as that survivor's secondary; a mod option, on by default): Cook, Plant, Ranch and
   Construct always have someone at 1 or 2. If nobody does, someone who doesn't mind the job
   gets it at 2 (someone who dislikes it only as a last resort), preferring a survivor who
   already works a job with the same skill (so Harvest, Plant and Ranch stay with one farmer),

@@ -412,6 +412,7 @@ def test_families_can_be_turned_off(mod):
     rt, AP = mod(MORE_GROUPS)
     AP.set("everyone", True)
     AP.set("primary_family", False)
+    AP.set("linked_groups", "")
     AP.apply()
     assert prio(rt, "Chef")["Farm"] == 2
 
@@ -426,10 +427,13 @@ def test_required_job_goes_to_someone_with_the_same_skill(mod):
     # Chef only likes cooking now. Medic (no likes besides Healing) gets Harvest as a
     # fallback primary. Plant (Farm) is required and nobody has it at 1-2:
     # Builder has the least on their plate, but Medic already works Farming.
-    rt, AP = run(mod, "CurrentModOptions = { SecondaryJobs = false }; " + MORE_GROUPS + "Chef.incl.Farming = nil")
+    rt, AP = mod("CurrentModOptions = { SecondaryJobs = false }; " + MORE_GROUPS + "Chef.incl.Farming = nil")
+    AP.set("everyone", True)
+    AP.set("linked_groups", "")
+    AP.apply()
     assert prio(rt, "Medic")["Harvest"] == 1
     assert prio(rt, "Medic")["Farm"] == 2
-    assert prio(rt, "Builder")["Farm"] == 3   # coverage only, not the required 2
+    assert prio(rt, "Builder")["Farm"] == 4   # Plant is staffed before coverage runs
 
 
 def test_everyone_without_a_2_gets_a_secondary_job(mod):
@@ -498,3 +502,78 @@ def test_handle_at_2_does_not_replace_a_secondary_job(mod):
 def test_handle_priority_is_an_option(mod):
     rt, AP = run(mod, HANDLE + "CurrentModOptions = { HandlePriority = 3 }")
     assert prio(rt, "Medic")["Handle"] == 3
+
+
+def test_harvest_and_plant_share_a_primary(mod):
+    # Families off: only the link brings Plant up with Chef's Harvest.
+    rt, AP = mod(MORE_GROUPS)
+    AP.set("everyone", True)
+    AP.set("primary_family", False)
+    AP.apply()
+    assert prio(rt, "Chef")["Harvest"] == 1
+    assert prio(rt, "Chef")["Farm"] == 1
+
+
+def test_a_fallback_harvest_primary_brings_plant(mod):
+    rt, AP = run(mod, "CurrentModOptions = { SecondaryJobs = false }; " + MORE_GROUPS + "Chef.incl.Farming = nil")
+    assert prio(rt, "Medic")["Harvest"] == 1
+    assert prio(rt, "Medic")["Farm"] == 1
+    assert prio(rt, "Builder")["Farm"] == 4   # Plant is staffed: no coverage or required job
+
+
+def test_a_linked_job_they_dislike_is_not_raised(mod):
+    # Medic dislikes planting only (an Avid Farmer-style split is the only way
+    # the two columns differ in preference): Plant stays off.
+    rt, AP = run(mod, "CurrentModOptions = { SecondaryJobs = false }; " + MORE_GROUPS + r"""
+Chef.incl.Farming = nil
+ActivityTypes.Planting.Skill = "Botany"
+Medic.incl.Botany = "Indifferent"
+""")
+    assert prio(rt, "Medic")["Harvest"] == 1
+    assert prio(rt, "Medic")["Farm"] == 0
+
+
+def test_a_secondary_harvest_brings_plant(mod):
+    # Builder's secondary is Harvest in the base colony; Plant comes with it.
+    rt, AP = run(mod, MORE_GROUPS + "Chef.incl.Farming = nil; Chef.incl.Cooking = 'Interested'")
+    builder = prio(rt, "Builder")
+    assert builder["Harvest"] == builder["Farm"] == 2
+
+
+def test_same_skill_secondaries_are_picked_before_unstaffed_ones(mod):
+    # Builder is first in the list and has nothing sharing Construction, so the
+    # unstaffed Mine would be theirs; but Mine shares Physical with Medic's
+    # Scavenge primary. Medic takes it in the first round; Builder picks another.
+    rt, AP = run(mod, r"""
+ActivityTypes.Mining = { id = "Mining", Skill = "Physical" }
+ActivityGroups.Mine = { SortKey = 100, Activities = { "Mining" } }
+for _, s in ipairs({ Medic, Chef, Builder }) do s.prio.Mine = 3 end
+UIPlayer.labels.Survivors = { Builder, Medic, Chef }
+""")
+    assert prio(rt, "Medic")["Scavenge"] == 1
+    assert prio(rt, "Medic")["Mine"] == 2
+    assert prio(rt, "Builder")["Mine"] != 2
+    assert prio(rt, "Builder")["Harvest"] == 2
+
+
+def test_observe_and_research_share_a_rank(mod):
+    # Medic's secondary (second round, leftmost unstaffed) is Observe; Research
+    # comes with it.
+    rt, AP = run(mod, r"""
+ActivityTypes.Observing = { id = "Observing", Skill = "Intellectual" }
+ActivityGroups.Observe = { SortKey = 150, Activities = { "Observing" } }
+for _, s in ipairs({ Medic, Chef, Builder }) do s.prio.Observe = 3 end
+""")
+    assert prio(rt, "Medic")["Observe"] == 2
+    assert prio(rt, "Medic")["Research"] == 2
+
+
+def test_a_required_job_counts_as_the_secondary(mod):
+    # Nobody likes cooking: the required sweep gives Cook 2 to someone, and that
+    # is their 2. They get no other secondary job on top.
+    rt, AP = run(mod, "Chef.incl.Cooking = nil")
+    assert "Cook" in AP.stats().required
+    cooks = [n for n in EXPECTED if prio(rt, n)["Cook"] == 2]
+    assert len(cooks) == 1
+    twos = [g for g, p in prio(rt, cooks[0]).items() if p == 2 and g not in ("Heal", "Handle", "Deliver")]
+    assert twos == ["Cook"]

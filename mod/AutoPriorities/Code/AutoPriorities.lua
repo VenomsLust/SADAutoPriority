@@ -39,6 +39,7 @@ AP.Config = AP.Config or {
 	critical_groups = "Heal,Handle,Construct,Cook,Deliver", -- never turned off
 	primary_priority = 1,        -- each survivor's primary job
 	primary_family = true,       -- liked jobs sharing the primary's skill or trait go to 1 too
+	linked_groups = "Harvest+Farm,Observe+Research", -- one job group in two columns: they share a rank
 	use_secondary = true,        -- a survivor with no 2 gets a secondary job there
 	secondary_priority = 2,
 	heal_priority = 1,           -- Heal (critical, leftmost: done before the primary)

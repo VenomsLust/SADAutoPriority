@@ -36,6 +36,9 @@ are worked left to right.
    `unit.id` (the CharacterDef id; `Lua/Human.lua` sets `self.id = def.id`), gets it as
    their primary job and every other managed survivor gets 0. Applies only when the
    character is alive and can do the job. Later steps skip the group.
+   **Linked groups** (`Config.linked_groups`, `"Harvest+Farm,Observe+Research"`; `Scoring.raise`): every step
+   below assigns ranks through `raise`, which gives a group's linked partners the same rank
+   when the survivor can do them, isn't Indifferent to them, and no rule owns them.
 5. **Primary jobs** (`Scoring.choose_primaries`): one per survivor at 1; never Heal or a
    rule's group. Survivors with the fewest Interested groups choose first (those with none
    choose last). From Interested groups: the one with the fewest primaries so far, leftmost
@@ -46,17 +49,18 @@ are worked left to right.
    A primary from Interested groups brings its family to 1 too (`Scoring.family`,
    `primary_family`): the survivor's other Interested groups sharing a skill with it, or
    linked to it by one of their specialist traits. Family members count as taken.
-6. **Secondary jobs** (`Scoring.choose_secondaries`): a managed survivor with nothing at
-   `secondary_priority` (2) in a skilled group (Heal and chores like Handle don't count) gets one Normal group that uses a skill (not Heal, a chore,
-   their primary or a rule's group): one sharing a skill with their primary, then the one
-   the fewest other survivors have at 1–2, then leftmost. In list order.
-7. **Coverage**: a group with nobody at `coverage_priority` (3) or better goes to the managed
-   survivor with the fewest groups at that rank who isn't Indifferent to it.
-8. **Required jobs** (`Scoring.require`, after coverage): each of `required_groups`
+6. **Required jobs** (`Scoring.require`, before secondaries, so a required job given at 2 is that survivor's secondary): each of `required_groups`
    (Cook, Farm, Ranch, Construct) needs someone at `required_priority` (2) or better,
    counting unmanaged and locked survivors. If nobody has it, the managed survivor who
    minds it least (Interested, Normal, then Indifferent), then who already works a group
    sharing one of its skills at 1–2, then with the fewest groups at 1–2, gets 2. Rule-owned groups are skipped. `stats().required` lists what was filled.
+7. **Secondary jobs** (`Scoring.choose_secondaries`): a managed survivor with nothing at
+   `secondary_priority` (2) in a skilled group (Heal and chores like Handle don't count) gets one Normal group that uses a skill (not Heal, a chore,
+   their primary or a rule's group). Two rounds: first, those who can take a group sharing a
+   skill with their primary; then the rest take the group the fewest other survivors have
+   at 1–2. Ties go leftmost; each pick counts for the next.
+8. **Coverage**: a group with nobody at `coverage_priority` (3) or better goes to the managed
+   survivor with the fewest groups at that rank who isn't Indifferent to it.
 
 Rules change only managed survivors and never a locked group. With per-survivor toggles,
 an unmanaged survivor can still cook while Emelin is present; use *Manage every survivor*
