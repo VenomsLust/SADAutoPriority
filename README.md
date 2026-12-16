@@ -34,6 +34,8 @@ before a primary job at 1, and Deliver is always last of its rank.
   Builder, Engineer, Avid Carpenter/Farmer/Tailor, Exquisite Cook, Impeccable Healer,
   Experienced Scavenger, Prospector, Master Hunter, Genius, Animal Tamer) counts as
   Interested in that job.
+- **Handle at 2** for everyone (a mod option): rescuing and burying come first among the
+  2s, being the second column. It doesn't count as anyone's secondary job.
 - **Secondary job** (a mod option, on by default): a survivor with nothing at 2 gets one
   skilled job they're Normal toward at 2, preferring one sharing their primary's skill
   (Harvest → Plant, Research → Observe), then one nobody else is on.

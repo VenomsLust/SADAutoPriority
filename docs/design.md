@@ -27,7 +27,8 @@ are worked left to right.
    Interested unless it is Forbidden. Neurotic and Hardworking are left out: their bonus is
    the `Manipulation` body stat (general hand work speed), not the Handle column's
    Manipulation activity.
-2. **Base rank** (`Scoring.base`): Heal 1 (Indifferent 2); Interested 2; critical 3;
+2. **Base rank** (`Scoring.base`): Heal 1 (Indifferent 2); Handle `handle_priority` (2) for
+   everyone; Interested 2; critical 3;
    other 4; critical + Indifferent 5 (clamped to the lowest); other + Indifferent 0.
    Critical groups: `Config.critical_groups` = Heal, Handle, Construct, Cook, Deliver.
 3. **Needs** raise groups by `need_boost`, except for Indifferent survivors.
@@ -46,7 +47,7 @@ are worked left to right.
    `primary_family`): the survivor's other Interested groups sharing a skill with it, or
    linked to it by one of their specialist traits. Family members count as taken.
 6. **Secondary jobs** (`Scoring.choose_secondaries`): a managed survivor with nothing at
-   `secondary_priority` (2) gets one Normal group that uses a skill (not Heal, a chore,
+   `secondary_priority` (2) in a skilled group (Heal and chores like Handle don't count) gets one Normal group that uses a skill (not Heal, a chore,
    their primary or a rule's group): one sharing a skill with their primary, then the one
    the fewest other survivors have at 1–2, then leftmost. In list order.
 7. **Coverage**: a group with nobody at `coverage_priority` (3) or better goes to the managed

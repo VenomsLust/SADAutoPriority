@@ -130,6 +130,9 @@ function S.base(group_id, pref, critical, lowest)
 	if group_id == "Heal" then
 		return cl(pref == "Indifferent" and cfg.heal_indifferent_priority or cfg.heal_priority)
 	end
+	-- Handle (rescuing, burying, carrying away, dismantling, pods) has no skill:
+	-- everyone at handle_priority, second column, so first among the 2s.
+	if group_id == "Handle" then return cl(cfg.handle_priority) end
 	if pref == "Interested" then return cl(cfg.interested_priority) end
 	if pref == "Indifferent" then
 		if critical then return cl(cfg.critical_indifferent_priority) end
@@ -311,10 +314,13 @@ function S.choose_secondaries(survivors, managed, groups, plan, prefs, owned)
 		end
 		return n
 	end
+	local skilled = {}
+	for _, g in ipairs(groups) do skilled[g.id] = #S.group_skills(g) > 0 end
 	for _, s in ipairs(managed) do
+		-- Heal and the chores (Handle at 2) don't count as a 2 of their own.
 		local has = false
-		for _, p in pairs(plan[s]) do
-			if p == want then has = true end
+		for gid, p in pairs(plan[s]) do
+			if p == want and gid ~= "Heal" and skilled[gid] then has = true end
 		end
 		if not has then
 			local primary = AP.primaries[s]

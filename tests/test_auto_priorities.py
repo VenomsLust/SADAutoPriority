@@ -474,3 +474,27 @@ def test_a_secondary_job_is_never_a_disliked_job_or_a_chore(mod):
 def test_secondary_jobs_can_be_turned_off(mod):
     rt, AP = run(mod, "CurrentModOptions = { SecondaryJobs = false }")
     assert prio(rt, "Builder")["Harvest"] == 4
+
+
+HANDLE = r"""
+ActivityTypes.Rescuing = { id = "Rescuing" }
+ActivityGroups.Handle = { SortKey = 20, Activities = { "Rescuing" } }
+for _, s in ipairs({ Medic, Chef, Builder }) do s.prio.Handle = 3 end
+"""
+
+
+def test_handle_is_2_for_everyone(mod):
+    rt, AP = run(mod, HANDLE)
+    for name in EXPECTED:
+        assert prio(rt, name)["Handle"] == 2, name
+
+
+def test_handle_at_2_does_not_replace_a_secondary_job(mod):
+    rt, AP = run(mod, HANDLE)
+    assert prio(rt, "Builder")["Harvest"] == 2   # still gets a secondary
+    assert prio(rt, "Medic")["Research"] == 2
+
+
+def test_handle_priority_is_an_option(mod):
+    rt, AP = run(mod, HANDLE + "CurrentModOptions = { HandlePriority = 3 }")
+    assert prio(rt, "Medic")["Handle"] == 3

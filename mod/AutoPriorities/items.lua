@@ -64,6 +64,14 @@ PlaceObj('ModItemOptionNumber', {
 	'MaxValue', 24,
 }),
 PlaceObj('ModItemOptionNumber', {
+	'name', "HandlePriority",
+	'DisplayName', "Handle priority (everyone)",
+	'Help', "Priority of Handle (rescuing, burying, carrying away, dismantling, pods) for every survivor. At 2 it comes first among the 2s.",
+	'DefaultValue', 2,
+	'MinValue', 1,
+	'MaxValue', 5,
+}),
+PlaceObj('ModItemOptionNumber', {
 	'name', "CoveragePriority",
 	'DisplayName', "Every job covered at",
 	'Help', "Every job gets at least one survivor at this priority or better (1 is highest).",
