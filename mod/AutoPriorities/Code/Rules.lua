@@ -1,6 +1,6 @@
 -- Auto Priorities: rules. Exceptions applied after preferences and needs,
 -- before primary jobs and coverage. Like everything else they change only
--- managed survivors, and never a group the player locked by hand.
+-- managed survivors.
 --
 -- An "only" rule { group, character }: when the character (unit.id, the
 -- CharacterDef id) is in the colony and can do the job, it is their primary

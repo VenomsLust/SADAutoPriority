@@ -106,7 +106,7 @@ local function uses_any(group, skills)
 end
 
 -- A survivor's priority for a group: planned for managed survivors, current
--- for everyone else (and for groups the plan leaves out, such as locked ones).
+-- for everyone else (and for groups the plan leaves out, such as impossible ones).
 local function priority_of(plan, s, gid)
 	local p = plan[s] and plan[s][gid]
 	if p == nil then p = U.current_priorities(s)[gid] end
@@ -262,8 +262,8 @@ end
 
 ---------------------------------------------------------------- the plan
 
--- The plan for every managed survivor, leaving out locked, impossible and
--- forbidden groups (the game keeps what it has for those).
+-- The plan for every managed survivor, leaving out impossible and forbidden
+-- groups (the game keeps what it has for those).
 --   survivors  all survivors (the unmanaged count for spreading and coverage)
 --   groups     U.activity_groups() (column order)
 --   needs      { [group_id] = levels } (Needs.lua), may be empty
@@ -280,7 +280,7 @@ function S.plan(survivors, groups, needs)
 			managed[#managed + 1] = s
 			local p_by, pref_by = {}, {}
 			for _, g in ipairs(groups) do
-				if not AP.is_locked(s, g.id) and S.can_do(s, g) then
+				if S.can_do(s, g) then
 					local pref = S.preference(s, g)
 					if pref ~= "Forbidden" then
 						local p = S.base(g.id, pref, critical[g.id], lowest)
@@ -466,7 +466,7 @@ function S.require(survivors, managed, groups, plan, prefs, skip)
 			end
 			local best, best_key
 			for _, s in ipairs(managed) do
-				if plan[s][g.id] ~= nil then   -- not locked, impossible or forbidden
+				if plan[s][g.id] ~= nil then   -- not impossible or forbidden
 					local key = { rank[prefs[s][g.id]] or 2, kin(s), load_of(plan[s], want) }
 					if not best or lower(key, best_key) then best, best_key = s, key end
 				end

@@ -21,7 +21,7 @@ are worked left to right.
 
 1. **Preference** per managed survivor and group (`Scoring.preference`): Interested if any
    of the group's skills is, else Indifferent if any is, else Normal; Forbidden when all
-   are. No skill (Deliver, Handle) → Normal. Locked, impossible (`IsActivityAllowed`) and
+   are. No skill (Deliver, Handle) → Normal. Impossible (`IsActivityAllowed`) and
    forbidden groups are left out.
    A specialist trait (`Scoring.trait_groups`, checked with `unit:HasTrait`) makes a group
    Interested unless it is Forbidden. Neurotic and Hardworking are left out: their bonus is
@@ -55,7 +55,7 @@ are worked left to right.
    taken.
 6. **Required jobs** (`Scoring.require`; before secondaries, so a required job given at 2
    is that survivor's secondary): each of `required_groups` (Cook, Farm, Ranch, Construct)
-   needs someone at `required_priority` (2) or better, counting unmanaged and locked
+   needs someone at `required_priority` (2) or better, counting unmanaged
    survivors. If nobody has it, the managed survivor who minds it least (Interested,
    Normal, then Indifferent), then who already works a group sharing one of its skills at
    1–2, then with the fewest groups at 1–2, gets 2. Rule-owned groups are skipped.
@@ -69,7 +69,7 @@ are worked left to right.
 8. **Coverage**: a group with nobody at `coverage_priority` (3) or better goes to the managed
    survivor with the fewest groups at that rank who isn't Indifferent to it.
 
-Rules change only managed survivors and never a locked group. With per-survivor toggles,
+Rules change only managed survivors. With per-survivor toggles,
 an unmanaged survivor can still cook while Emelin is present; use *Manage every survivor*
 to make "only" strict.
 
@@ -91,26 +91,27 @@ game: the panel shows on/off only. On `NewGame` the mod sends
 `NetSyncEvent("ToggleActivityPriorityMode", UIPlayer)` once (as the panel's button does),
 when the crew exists. Loaded saves keep their mode. Option: `numbered_mode`.
 
-## Manual-change detection
+## Outside changes
 
 Every change to a group sends `ActivityPriorityChanged`. The mod sets `AP.applying` around
 its own calls, so any other change to a managed survivor is someone else's: the player in
-the priorities panel, or the game. The game changes *every* group at once when it resets a
-survivor (`rfnResetActivityPriorities`, e.g. a new arrival), so a burst of 6 or more groups
-for one survivor within one 2 s tick counts as a reset: it is replanned, not locked.
-
-Locks live on the unit (`unit.auto_priorities_locks`), so they should be saved with it.
+the priorities panel, or the game resetting a survivor (`rfnResetActivityPriorities`, e.g.
+a new arrival). Either way the mod runs a pass at the next 2 s tick, which puts the
+player's change back and plans the reset survivor. A managed survivor's priorities are the
+mod's; to set them by hand, the player unchecks *Auto priorities*. (Earlier versions locked
+a hand-changed cell instead; a leftover `unit.auto_priorities_locks` field in old saves is
+ignored.)
 
 ## Checked in the running game
 
 - The toggle shows in Other restrictions, checked by default, on new and arriving survivors.
 - `ActivityPriorityChanged` fires inside `rfnSetActivityGroupPriority`, so the `applying`
-  flag catches the mod's own changes (145 passes, 332 changes, 0 locks).
+  flag catches the mod's own changes (145 passes, 332 changes, none mistaken for outside).
 - New games switch to numbered priorities and are planned at once; the panel redraws.
 
 ## Not yet checked in the running game
 
-- A hand-set priority locks, and locks survive save and load.
+- A change in the panel to a managed survivor is put back within a tick.
 - The scale of `GetDisplayedResAmount("Food")` (assumed ×1000, so the default low-food
   threshold is 15 food per survivor).
 - Calling `rfnSetActivityGroupPriority` directly (not through `NetSyncEvent("ObjFunc", ...)`
@@ -123,5 +124,4 @@ Locks live on the unit (`unit.auto_priorities_locks`), so they should be saved w
 - A non-critical job everyone is Indifferent to ends up off for everyone (nobody does it).
   Maybe keep one survivor on it at the lowest priority.
 - A per-survivor "pinned" job that is always priority 1.
-- Show locks in the priorities panel (e.g. a marker on locked cells).
 - A Workshop preview image at `Images/Preview.jpg`.

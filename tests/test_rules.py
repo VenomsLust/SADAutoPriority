@@ -51,12 +51,13 @@ def test_rules_can_be_turned_off(mod):
     assert AP.stats().rules == ""
 
 
-def test_a_locked_group_beats_a_rule(mod):
+def test_a_hand_change_does_not_beat_a_rule(mod):
+    # Managed survivors' priorities are the mod's: to cook alongside Emelin,
+    # Builder would have to be unchecked (see the next test).
     rt, AP = run(mod, 'Chef.id = "Emelin"')
     rt.execute('Builder:rfnSetActivityGroupPriority("Cook", 2)')   # the player
-    AP.flush_pending()
     AP.apply()
-    assert prio(rt, "Builder")["Cook"] == 2
+    assert prio(rt, "Builder")["Cook"] == 0
     assert prio(rt, "Chef")["Cook"] == 1
 
 

@@ -5,8 +5,8 @@ priorities for you, from what each of them likes, and spreads the colony's work 
 job has someone on it.
 
 Every survivor gets an *Auto priorities* toggle in the character panel's
-**Other restrictions**, checked by default. Uncheck it for anyone you'd rather manage
-yourself. Any priority you change by hand is left as you set it.
+**Other restrictions**, checked by default. Uncheck it for anyone whose priorities you'd
+rather set yourself.
 
 ## An example
 
@@ -100,7 +100,7 @@ The mod sets priorities again every 2 game hours (a mod option, 1–24). It also
 away:
 - when a game starts or a save loads;
 - when a survivor joins or dies;
-- when you click someone's toggle;
+- when you click someone's toggle, or change a managed survivor's priority by hand;
 - when you switch priority modes;
 - when the game resets priorities;
 - when you change the mod's options.
@@ -108,8 +108,10 @@ away:
 A pass changes only what differs. Most passes change nothing unless food ran low or the
 crew changed.
 
-**Your changes win:** a priority you change by hand is locked for that survivor, and later
-passes plan around it. Click their *Auto priorities* toggle (off and on) to hand it back.
+**Setting priorities by hand:** uncheck the survivor's *Auto priorities* toggle first. While
+it's checked, their priorities are the mod's, and a change you make in the panel is put back
+within a couple of seconds. Unchecked survivors are left alone, and the mod plans everyone
+else around them: their 1s count as taken, and their jobs count toward coverage.
 
 **Simple Priorities:** new games start in the panel's on/off mode, which hides the ranks,
 so the mod switches a new game to numbered priorities once. Loaded saves keep the mode you
@@ -141,18 +143,17 @@ enable *Auto Priorities* in the game's Mod Manager. It's safe to add to an exist
 
 | File | What it does |
 |---|---|
-| `mod/AutoPriorities/Code/AutoPriorities.lua` | The core, loaded first: settings (`AutoPriorities.Config`), sandbox-safe helpers (`AutoPriorities.Util`), locks, mod options and the public API. |
+| `mod/AutoPriorities/Code/AutoPriorities.lua` | The core, loaded first: settings (`AutoPriorities.Config`), sandbox-safe helpers (`AutoPriorities.Util`), mod options and the public API. |
 | `Code/Scoring.lua` | Works out the plan, step by step as above. |
 | `Code/Needs.lua` | Colony needs (a list; append to add one). |
 | `Code/Rules.lua` | "Only this character does this job" rules (a list). |
-| `Code/Apply.lua` | Applies the plan, turns manual changes into locks, and runs the loop. |
+| `Code/Apply.lua` | Applies the plan, puts back outside changes, and runs the loop. |
 
-Other mods use the public API (`AutoPriorities.API == 1`):
+Other mods use the public API (`AutoPriorities.API == 2`):
 
 - `describe()`
 - `set(key, value)`: any `Config` setting, such as `linked_groups` or `required_groups`
 - `set_toggle(unit, on)`
-- `unlock(unit[, group])`
 - `apply_soon()`
 
 They find the table through `ModsLoaded` (the entry with `id == "AutoPriorities"`, then

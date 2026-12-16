@@ -22,7 +22,7 @@ PlaceObj('ModItemCode', {
 PlaceObj('ModItemOptionToggle', {
 	'name', "Everyone",
 	'DisplayName', "Manage every survivor",
-	'Help', "Set priorities for every survivor, even those with Auto priorities unchecked.",
+	'Help', "Set priorities for every survivor, even those with Auto priorities unchecked (so nobody's can be set by hand).",
 	'DefaultValue', false,
 }),
 PlaceObj('ModItemOptionToggle', {

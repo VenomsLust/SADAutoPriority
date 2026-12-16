@@ -1,18 +1,19 @@
--- Auto Priorities: applying the plan, noticing manual changes, and the loop.
--- Loaded last.
+-- Auto Priorities: applying the plan, putting back outside changes, and the
+-- loop. Loaded last.
 --
--- Manual changes: the game sends ActivityPriorityChanged(unit, group_id, p)
--- after every group change. Changes made while AP.applying is set are ours;
--- any other change to a managed survivor locks that group. The game itself
--- also changes every group at once when it resets a survivor's priorities
--- (a new survivor, the panel's reset), so a burst of Config.bulk_groups or
--- more changes for one survivor within one tick is not treated as manual.
+-- A managed survivor's priorities are the mod's: the game sends
+-- ActivityPriorityChanged(unit, group_id, p) after every group change, and any
+-- change not made by the mod (AP.applying is set around its own) gets a new
+-- pass at the next tick. That puts back a priority the player changed in the
+-- panel, and plans a survivor whose priorities the game reset (an arrival, the
+-- panel's reset button). To set priorities by hand, the player unchecks Auto
+-- priorities for that survivor.
 
 local AP = AutoPriorities
 local U = AP.Util
 
-AP.counters = AP.counters or { passes = 0, changes = 0, locks = 0, needs = "", rules = "" }
-AP.pending = AP.pending or {}         -- unit -> { [group_id] = true } this tick
+-- put_back: outside changes to managed survivors (each answered by a pass).
+AP.counters = AP.counters or { passes = 0, changes = 0, put_back = 0, needs = "", rules = "" }
 AP.last_toggle = AP.last_toggle or setmetatable({}, { __mode = "k" })
 AP.next_update = AP.next_update or 0  -- game time of the next pass
 
@@ -24,7 +25,7 @@ function AP.stats()
 		primaries[#primaries + 1] = tostring(name) .. ":" .. tostring(gid)
 	end
 	table.sort(primaries)
-	return { passes = c.passes, changes = c.changes, locks = c.locks, needs = c.needs,
+	return { passes = c.passes, changes = c.changes, put_back = c.put_back, needs = c.needs,
 		rules = c.rules, primaries = table.concat(primaries, ","),
 		required = table.concat(AP.required_filled or {}, ",") }
 end
@@ -80,46 +81,22 @@ end
 -- Run a pass at the next tick, whatever the timer says.
 function AP.apply_soon() AP.next_update = 0 end
 
----------------------------------------------------------------- manual changes
+---------------------------------------------------------------- outside changes
 
-function AP.on_priority_changed(unit, group_id, priority)
-	if AP.applying or not AP.managed(unit) or type(group_id) ~= "string" then return end
-	local t = AP.pending[unit]
-	if not t then t = {}; AP.pending[unit] = t end
-	t[group_id] = true
+function AP.on_priority_changed(unit, group_id)
+	if AP.applying or type(group_id) ~= "string" or not AP.managed(unit) then return end
+	AP.counters.put_back = (AP.counters.put_back or 0) + 1
+	AP.apply_soon()
 end
 
--- Turns this tick's outside changes into locks (unless they were a reset).
-function AP.flush_pending()
-	for unit, groups in pairs(AP.pending) do
-		local n = 0
-		for _ in pairs(groups) do n = n + 1 end
-		if n < AP.Config.bulk_groups and U.alive(unit) then
-			local locks = AP.locks(unit)
-			for g in pairs(groups) do
-				if not locks[g] then
-					locks[g] = true
-					AP.counters.locks = AP.counters.locks + 1
-				end
-			end
-		elseif n >= AP.Config.bulk_groups then
-			AP.apply_soon()   -- the game reset this survivor: plan them again
-		end
-	end
-	AP.pending = {}
-end
-
--- Clicking a survivor's toggle (either way) clears their locks; turning it on
--- plans them at once.
+-- Clicking a survivor's toggle (either way) plans at once: checked, they're
+-- planned; unchecked, the others are planned without them.
 function AP.check_toggles()
 	for _, s in ipairs(U.survivors()) do
 		if U.valid(s) then
 			local on = U.field(s, AP.toggle) == true
 			local was = AP.last_toggle[s]
-			if was ~= nil and was ~= on then
-				AP.unlock(s)
-				AP.apply_soon()
-			end
+			if was ~= nil and was ~= on then AP.apply_soon() end
 			AP.last_toggle[s] = on
 		end
 	end
@@ -134,8 +111,8 @@ function AP.install()
 		default = true,
 		rollover_text = U.text(889100100002,
 			"Sets this survivor's work priorities from what they like: one primary job at 1, "
-			.. "Heal at 1, liked jobs at 2, and disliked jobs off (or last, if critical). Priorities you change by hand stay as you set them; "
-			.. "click this box to let Auto Priorities manage them again."),
+			.. "Heal at 1, liked jobs at 2, and disliked jobs off (or last, if critical). "
+			.. "To set this survivor's priorities by hand, uncheck this box."),
 	})
 end
 
@@ -144,8 +121,8 @@ local function on_msg(name, fn)
 	if type(OnMsg) == "table" then pcall(function() OnMsg[name] = fn end) end
 end
 
-on_msg("ActivityPriorityChanged", function(unit, group_id, priority)
-	AP.on_priority_changed(unit, group_id, priority)
+on_msg("ActivityPriorityChanged", function(unit, group_id)
+	AP.on_priority_changed(unit, group_id)
 end)
 
 -- A new game, a loaded save, a new map or a new survivor: plan at the next
@@ -192,7 +169,6 @@ function AP.step(now)
 		pcall(AP.install)
 		AP.last_install = now
 	end
-	AP.flush_pending()
 	AP.check_toggles()
 	if AP.switch_mode_pending and #U.survivors() > 0 then AP.switch_to_numbered() end
 	local gt = U.game_time()

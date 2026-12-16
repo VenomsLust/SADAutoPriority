@@ -1,4 +1,4 @@
-"""Auto Priorities: preferences, critical jobs, primaries, coverage, needs, locks
+"""Auto Priorities: preferences, critical jobs, primaries, coverage, needs, hand changes
 and the loop.
 
 With everyone managed and nothing else going on, the colony in conftest.py
@@ -106,34 +106,42 @@ def test_impossible_groups_are_left_alone(mod):
     assert prio(rt, "Builder")["Research"] == 3
 
 
-def test_a_manual_change_locks_that_group(mod):
+def test_a_hand_change_to_a_managed_survivor_is_put_back(mod):
     rt, AP = run(mod)
+    AP.next_update = 10 ** 9
     rt.execute('Medic:rfnSetActivityGroupPriority("Cook", 1)')  # the player, in the panel
-    AP.flush_pending()
-    assert AP.is_locked(rt.globals().Medic, "Cook")
+    assert AP.next_update == 0                     # a pass at the next tick
+    assert AP.stats().put_back == 1
+    AP.apply()
+    assert prio(rt, "Medic")["Cook"] == EXPECTED["Medic"]["Cook"]
+
+
+def test_an_unchecked_survivor_keeps_hand_changes(mod):
+    rt, AP = mod("Medic.auto_priorities = false")
+    AP.apply()
+    AP.next_update = 10 ** 9
+    rt.execute('Medic:rfnSetActivityGroupPriority("Cook", 1)')
+    assert AP.next_update == 10 ** 9               # not the mod's business
     AP.apply()
     assert prio(rt, "Medic")["Cook"] == 1
-    assert AP.stats().locks == 1
 
 
-def test_a_reset_of_every_group_is_not_a_manual_change(mod):
-    rt, AP = mod()
-    AP.set("everyone", True)
-    rt.execute('for g in pairs(ActivityGroups) do Medic:rfnSetActivityGroupPriority(g, 3) end')
-    AP.flush_pending()
-    assert AP.stats().locks == 0
-    assert AP.next_update == 0   # planned again at the next tick
+def test_the_mods_own_changes_are_not_put_back(mod):
+    rt, AP = run(mod)
+    AP.next_update = 10 ** 9
+    rt.execute("for _, s in ipairs({ Medic, Chef, Builder }) do for g in pairs(s.prio) do s.prio[g] = 4 end end")
+    AP.apply()                                     # sets many groups itself
+    assert AP.next_update == 10 ** 9
+    assert AP.stats().put_back == 0
 
 
-def test_clicking_the_toggle_clears_locks(mod):
+def test_clicking_the_toggle_plans_at_once(mod):
     rt, AP = mod()
     AP.check_toggles()   # checked by default
-    rt.execute('Medic:rfnSetActivityGroupPriority("Cook", 1)')
-    AP.flush_pending()
-    assert AP.is_locked(rt.globals().Medic, "Cook")
+    AP.next_update = 10 ** 9
     rt.execute("Medic.auto_priorities = false")   # unchecked
     AP.check_toggles()
-    assert not AP.is_locked(rt.globals().Medic, "Cook")
+    assert AP.next_update == 0
 
 
 def test_on_off_mode_uses_checkboxes(mod):

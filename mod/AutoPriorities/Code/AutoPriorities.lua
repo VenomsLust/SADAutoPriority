@@ -1,4 +1,4 @@
--- Auto Priorities: the core (settings, helpers, locks, options, API). Loaded
+-- Auto Priorities: the core (settings, helpers, options, API). Loaded
 -- first; Scoring.lua, Needs.lua and Rules.lua add to the AutoPriorities table,
 -- and Apply.lua, loaded last, applies the plan and runs the loop.
 --
@@ -22,14 +22,13 @@ local AP = rawget(_G, "AutoPriorities")
 if not AP then AP = {}; rawset(_G, "AutoPriorities", AP) end
 
 AP.Version = "0.2.0"
-AP.API = 1
+AP.API = 2   -- 2: unlock() removed (no more locks)
 
 -- Settings. Mod options (items.lua) override the ones they name; see
 -- AP.read_options. Other mods change them with AP.set.
 AP.Config = AP.Config or {
 	tick_ms = 2000,              -- real-time loop period
 	install_every_ms = 5000,     -- re-check the restriction toggle is in place
-	bulk_groups = 6,             -- this many changes to one survivor in a tick is a reset, not a lock
 	update_hours = 2,            -- game hours between priority passes
 	everyone = false,            -- manage every survivor, not just those with the toggle
 	react_to_needs = true,       -- raise priorities for urgent colony needs
@@ -81,8 +80,6 @@ AP.Limits = {
 -- The per-survivor toggle (a field on the unit, shown in Other restrictions),
 -- checked by default.
 AP.toggle = "auto_priorities"
--- Per-unit set of locked groups: { [group_id] = true }. Saved with the unit.
-AP.locks_field = "auto_priorities_locks"
 
 ---------------------------------------------------------------- helpers
 
@@ -255,31 +252,7 @@ function U.install_restriction(spec)
 	return true
 end
 
----------------------------------------------------------------- locks
--- A group the player sets by hand is locked for that survivor: Auto
--- Priorities leaves it alone until the survivor's toggle is clicked again.
-
-function AP.locks(s)
-	local t = U.field(s, AP.locks_field)
-	if type(t) ~= "table" then
-		t = {}
-		pcall(function() s[AP.locks_field] = t end)
-	end
-	return t
-end
-
-function AP.is_locked(s, group_id)
-	local t = U.field(s, AP.locks_field)
-	return type(t) == "table" and t[group_id] == true
-end
-
-function AP.unlock(s, group_id)
-	if group_id then
-		AP.locks(s)[group_id] = nil
-	else
-		pcall(function() s[AP.locks_field] = {} end)
-	end
-end
+---------------------------------------------------------------- managed
 
 -- Is this survivor managed by Auto Priorities?
 function AP.managed(s)
